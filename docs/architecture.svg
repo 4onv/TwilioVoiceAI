@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="558" viewBox="0 0 1440 558" role="img" aria-labelledby="title desc">
+  <title id="title">Levi call architecture</title>
+  <desc id="desc">A caller speaks with Twilio ConversationRelay. A FastAPI gateway exchanges text and events with a Python director. The director selects Levi’s lines and manages opt-in memory. A read-only state feed leaves the gateway.</desc>
+  <rect width="1440" height="558" fill="#0c0c0b"/>
+  <style>
+    text {font-family: Arial, sans-serif; text-anchor: middle}
+    .node {font-weight: bold; font-size: 26px; fill: #faf7ee}
+    .sub {font-size: 20px; fill: #d3cfc5}
+    .edge {font-size: 18px; fill: #f3c750}
+    .outline {fill: #191a16; stroke: #80724b; stroke-width: 1.5}
+    .wire {fill: none; stroke: #f3c750; stroke-width: 2}
+  </style>
+  <g class="wire">
+    <path d="M198 130H313 M627 130H777 M1023 130H1149"/>
+    <path d="M211 123l-13 7 13 7 M300 123l13 7-13 7 M640 123l-13 7 13 7 M764 123l13 7-13 7 M1036 123l-13 7 13 7 M1136 123l13 7-13 7"/>
+    <path d="M900 201V278H321V380 M314 367l7 13 7-13"/>
+    <path d="M1212 202V318H807V380 M800 367l7 13 7-13 M1205 215l7-13 7 13"/>
+    <path d="M1310 202V380 M1303 367l7 13 7-13 M1303 215l7-13 7 13"/>
+  </g>
+  <g class="edge">
+    <text x="256" y="113">voice</text>
+    <text x="702" y="113">WSS /ws</text>
+    <text x="1086" y="113">turns</text>
+    <text x="489" y="260">WSS /state</text>
+    <text x="1010" y="301">stage direction / reply</text>
+    <text x="1352" y="283">save</text>
+    <text x="1352" y="308">recall</text>
+    <text x="1352" y="333">erase</text>
+  </g>
+  <g class="outline">
+    <rect x="36" y="61" width="151" height="138" rx="5"/>
+    <rect x="324" y="61" width="292" height="138" rx="5"/>
+    <rect x="788" y="61" width="224" height="138" rx="5"/>
+    <rect x="1160" y="61" width="244" height="138" rx="5" style="fill:#f3c750;stroke:#f3c750"/>
+    <rect x="130" y="391" width="382" height="116" rx="5"/>
+    <rect x="603" y="391" width="408" height="116" rx="5"/>
+    <rect x="1103" y="391" width="301" height="116" rx="5"/>
+  </g>
+  <g class="node">
+    <text x="111" y="139">Caller</text>
+    <text x="470" y="111">Twilio</text>
+    <text x="900" y="111">FastAPI</text>
+    <text x="1282" y="111" style="fill:#191a16">Levi’s director</text>
+    <text x="321" y="439">Frontend relay</text>
+    <text x="807" y="439">Persona and phrasing</text>
+    <text x="1254" y="439">SQLite</text>
+  </g>
+  <g class="sub">
+    <text x="470" y="147">ConversationRelay</text>
+    <text x="470" y="173">Speech to text and back</text>
+    <text x="900" y="147">Signed webhook</text>
+    <text x="900" y="173">Call session</text>
+    <text x="1282" y="147" style="fill:#191a16">Scene, consent</text>
+    <text x="1282" y="173" style="fill:#191a16">and boundaries</text>
+    <text x="321" y="474">Read-only status and scene</text>
+    <text x="807" y="474">YAML lines or guarded Gemini text</text>
+    <text x="1254" y="474">Opt-in name and topic</text>
+  </g>
+</svg>
