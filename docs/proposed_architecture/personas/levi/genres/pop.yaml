@@ -1,0 +1,23 @@
+# Genre pack: changes how hooks/tracks SOUND and are STRUCTURED — never who Levi is.
+schema_version: 1
+id: pop
+label: Pop
+default: true
+positive_styles: ["modern pop", "catchy hook", "warm synth pads", "clean electric guitar", "tight drums", "polished production"]
+negative_styles: ["heavy metal", "screaming", "lo-fi hiss", "a cappella", "spoken word"]
+bpm_range: [96, 124]
+keys: ["C major", "G major", "D major", "A minor", "E minor"]
+structures:
+  - { id: hook_4_lines, lines: 4, rhyme: AABB, note: "Classic 4-line hook" }
+  - { id: chorus_first, lines: 4, rhyme: ABAB, note: "Starts on the title line" }
+  - { id: jingle_30s, lines: 2, rhyme: AA, note: "Short and punchy, for fragments" }
+  - { id: voice_memo, lines: 3, rhyme: XAXA, note: "Rough, intimate, half-finished feel" }
+lyric_rules:
+  syllables_per_line: [6, 10]
+  slang_register: "casual, contemporary, no profanity"
+  must_include_caller_detail: true
+  title_from: "the most distinctive phrase in the chorus"
+talk_flavor:
+  - "That's a pop chorus waiting to happen."
+  - "I'm hearing handclaps on that."
+  - "Big chorus, small verse. That's the move."

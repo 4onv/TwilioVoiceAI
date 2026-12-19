@@ -1,0 +1,121 @@
+site_name: Levi — The Late-Night Line
+site_description: Architecture, persona, and operating handbook for a Voice-First NPC (Twilio Voice AI Hackathon, Track 2)
+docs_dir: docs
+site_url: http://127.0.0.1:8000/   # required by the panzoom plugin; replace with the real URL when deployed
+strict: true
+
+plugins:
+  - search
+  - panzoom:
+      full_screen: true            # full-screen button on every diagram
+      always_show_hint: true       # "Alt + scroll to zoom, drag to pan"
+      hint_location: top
+
+theme:
+  name: material
+  palette:
+    - scheme: slate
+      primary: deep purple
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+    - scheme: default
+      primary: deep purple
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - attr_list
+  - md_in_html
+  - tables
+  - def_list
+  - footnotes
+  - toc:
+      permalink: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+extra_css:
+  - stylesheets/extra.css
+
+nav:
+  - Home: index.md
+  - The Brief: brief.md
+  - Start Here:
+      - Run it locally (30 min): getting-started/local-dev.md
+  - The Character:
+      - Core proposition: concept/proposition.md
+      - Character bible — Levi: concept/character-bible.md
+      - Persona Kit (plug-and-play): concept/persona-kit.md
+      - Staying fresh call after call: concept/variety.md
+      - The music easter egg: concept/music-easter-egg.md
+  - Architecture:
+      - System overview: architecture/overview.md
+      - A live call, step by step: architecture/live-call.md
+      - Conversation state machine: architecture/state-machine.md
+      - Memory: architecture/memory.md
+      - Local dev topology: architecture/local-topology.md
+  - Components:
+      - components/index.md
+      - Voice entry & webhook: components/voice-entry.md
+      - Conversation Relay session: components/conversation-relay.md
+      - Session gateway: components/session-gateway.md
+      - Conversation director: components/director.md
+      - Character core: components/character-core.md
+      - Phrasing LLM adapter: components/phrasing-llm.md
+      - Variety engine: components/variety-engine.md
+      - Storyline clock: components/storyline-clock.md
+      - Caller memory: components/caller-memory.md
+      - Boundary guard: components/boundary-guard.md
+      - Hook writer: components/hook-writer.md
+      - Music engine (optional): components/music-engine.md
+      - Audio store: components/audio-store.md
+      - Event log & transcripts: components/event-log.md
+      - Simulation harness: components/sim-harness.md
+      - Cost guard & kill switch: components/cost-guard.md
+      - Browser call page: components/browser-call-page.md
+      - Config & secrets: components/config-secrets.md
+  - Decisions (ADRs):
+      - adr/index.md
+      - ADR template: adr/000-template.md
+      - 001 Conversation Relay vs Agent Connect: adr/001-voice-stack.md
+      - 002 Memory approach: adr/002-memory.md
+      - 003 LLM provider & model ladder: adr/003-llm-ladder.md
+      - 004 State & data schema: adr/004-state-schema.md
+      - 005 Hosting & tunneling: adr/005-hosting.md
+      - 006 Music tiers & budget profiles: adr/006-music-tiers.md
+      - 007 Self-aware virtual artist & vibe dial: adr/007-identity-and-vibe.md
+  - Robustness:
+      - Failure & recovery runbook: robustness/runbook.md
+  - Feedback Loop:
+      - The loop: feedback/loop.md
+      - Adversarial regression suite: feedback/regression-suite.md
+  - Team:
+      - Four lanes: team/lanes.md
+      - Decision protocol: team/decision-protocol.md
+      - Rituals: team/rituals.md
+      - Glossary: team/glossary.md
+  - Cost: cost/model.md
+  - Plan: plan/milestones.md

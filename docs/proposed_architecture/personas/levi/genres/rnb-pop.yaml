@@ -1,0 +1,20 @@
+schema_version: 1
+id: rnb-pop
+label: R&B-pop
+default: false
+positive_styles: ["R&B-pop", "smooth groove", "warm keys", "laid-back drums", "silky vocal runs"]
+negative_styles: ["country twang", "heavy rock", "a cappella", "explicit lyrics"]
+bpm_range: [70, 96]
+keys: ["E flat major", "B flat major", "F minor", "C minor"]
+structures:
+  - { id: hook_4_lines, lines: 4, rhyme: AABB, note: "Smooth 4-line hook" }
+  - { id: chorus_first, lines: 4, rhyme: ABAB, note: "Opens on the hook" }
+lyric_rules:
+  syllables_per_line: [6, 10]
+  slang_register: "smooth, warm, PG-13 at most, no profanity"
+  must_include_caller_detail: true
+  title_from: "a feeling word in the chorus"
+talk_flavor:
+  - "Okay, this one's got a little groove to it."
+  - "Slow it down. Smooth it out."
+  - "This is a late-night-drive-home song."

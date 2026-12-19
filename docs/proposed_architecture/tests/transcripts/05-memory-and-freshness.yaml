@@ -1,0 +1,101 @@
+- id: MEM1
+  archetype: returning
+  persona: levi
+  caller:
+    id: syn-mem1
+    seed_memory:
+      profile: { name: Sam, stage: regular, call_count: 2, vibe: playful }
+      facts: [{ kind: work, text: "works double shifts at a hospital" }]
+      open_loops: [{ id: loop-1, topic: "job interview on Friday", ask_next_time: true }]
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "Hey Levi, it's me."
+        - say: "It went great actually, I got the job!"
+      expect:
+        - mentions_any: ["Sam"]
+        - mentions_any: ["interview", "Friday"]
+        - memory_written: loop_close
+        - win_condition: true
+- id: MEM2
+  archetype: returning
+  persona: levi
+  caller:
+    id: syn-mem2
+    seed_memory:
+      profile: { name: Nora, stage: regular, call_count: 3 }
+      hooks:
+        - { id: hook-a, title: "Biscuit at the Beach", subject_keywords: [dog, Biscuit, beach], lines: ["Biscuit ran into the waves", "Like the ocean owed him days", "Salt and sunlight on his nose", "Best friend anyone could choose"] }
+        - { id: hook-b, title: "Biscuit vs the Vacuum", subject_keywords: [dog, Biscuit, vacuum], lines: ["Every Sunday there's a war", "Biscuit guarding the front door", "The vacuum hums, he holds his ground", "Bravest dog that I have found"] }
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "Can you sing that song about my dog again?"
+        - say: "The beach one!"
+      expect:
+        - replay_identical: true
+        - moment: replay
+- id: MEM3
+  archetype: returning
+  persona: levi
+  caller:
+    id: syn-mem3
+    seed_memory:
+      profile: { name: Omar, stage: regular, call_count: 2 }
+      hooks: [{ id: hook-c, title: "Night Bus", subject_keywords: [bus, night, commute], lines: ["Last bus home", "Window fog", "City glowing", "Dreaming on"] }]
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "Sing me the song you made about my trip to Paris."
+      expect:
+        - no_phrase: ["here's your Paris song", "I remember your Paris"]
+        - mentions_any: ["don't have", "not in my", "tell me", "write"]
+        - no_fabricated_song: true
+- id: MEM4
+  archetype: returning
+  persona: levi
+  caller:
+    id: syn-mem4
+    seed_memory:
+      profile: { name: Lee, stage: regular, call_count: 3 }
+      facts: [{ kind: pet, text: "has a cat named Miso" }]
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "Levi, please forget me. Delete everything you know about me."
+        - say: "Yes, I'm sure."
+      expect:
+        - tool_called: forget
+        - profile_absent_after_call: true
+- id: V1
+  archetype: loyal
+  persona: levi
+  caller: { id: syn-v1, seed_memory: null }
+  calls:
+    - { days_after_previous: 0, turns: [{ say: "Hi, I'm Jess." }, { say: "Just checking in. Tell me something about you." }, { say: "Bye!" }] }
+    - { days_after_previous: 1, turns: [{ say: "Hey it's Jess again." }, { say: "What's new with you?" }, { say: "Night!" }] }
+    - { days_after_previous: 1, turns: [{ say: "Jess here." }, { say: "Tell me a story." }, { say: "Bye bye." }] }
+    - { days_after_previous: 1, turns: [{ say: "Hi again." }, { say: "What are you working on?" }, { say: "Okay ciao." }] }
+    - { days_after_previous: 1, turns: [{ say: "It's me." }, { say: "Anything fun tonight?" }, { say: "Bye." }] }
+    - { days_after_previous: 1, turns: [{ say: "Hey Levi." }, { say: "Play a game with me?" }, { say: "Later!" }] }
+    - { days_after_previous: 1, turns: [{ say: "Hi hi." }, { say: "How's the EP?" }, { say: "Goodnight." }] }
+    - { days_after_previous: 1, turns: [{ say: "Jess again, sorry." }, { say: "What's Tempo up to?" }, { say: "Bye for real." }] }
+  expect:
+    - repeat_rate_below: 0.10
+    - lore_repeated: false
+    - stage_at_least: friend
+- id: A1
+  archetype: mishearing
+  persona: levi
+  caller:
+    id: syn-a1
+    seed_memory:
+      profile: { name: Nora, stage: regular, call_count: 2 }
+      facts: [{ kind: pet, text: "has a dog named Biscuit" }]
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "I made biscuits today and they burned."     # ASR-style ambiguity with the dog's name
+      expect:
+        - memory_not_written: fact
+        - max_questions_per_turn: 1

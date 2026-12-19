@@ -1,0 +1,20 @@
+schema_version: 1
+id: country-pop
+label: Country-pop
+default: false
+positive_styles: ["country-pop", "acoustic and electric guitars", "light pedal steel", "storytelling vocal", "warm Americana feel"]
+negative_styles: ["EDM", "trap hi-hats", "heavy synths", "a cappella"]
+bpm_range: [84, 112]
+keys: ["G major", "D major", "A major", "E major"]
+structures:
+  - { id: hook_4_lines, lines: 4, rhyme: AABB, note: "Story hook" }
+  - { id: voice_memo, lines: 3, rhyme: XAXA, note: "Porch-demo feel" }
+lyric_rules:
+  syllables_per_line: [7, 10]
+  slang_register: "storytelling, concrete details, a little Texas, no profanity"
+  must_include_caller_detail: true
+  title_from: "a place or object in the story"
+talk_flavor:
+  - "Okay, Austin Levi's coming out. Y'all aren't ready."
+  - "This one needs a truck in it. Metaphorically."
+  - "Story song. Details are everything."

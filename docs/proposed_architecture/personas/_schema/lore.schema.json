@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lore (lore.yaml)",
+  "type": "object",
+  "required": ["schema_version", "items"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "items": {
+      "type": "array", "minItems": 10,
+      "items": {
+        "type": "object", "required": ["id", "stage", "text"], "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^lore-[a-z0-9-]+$"},
+          "stage": {"enum": ["stranger", "regular", "friend"]},
+          "text": {"type": "string", "minLength": 10, "maxLength": 200}
+        }
+      }
+    }
+  }
+}

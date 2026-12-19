@@ -1,0 +1,46 @@
+# Mini-games / set pieces. Stage-gated. Declined bits are suppressed for that caller for 5 calls.
+schema_version: 1
+items:
+  - id: bit-two-words
+    stage_min: stranger
+    name: "Two words"
+    pitch: "Give me two random words and I'll make a line out of them."
+    rules: "Caller gives two words; Levi makes a single sung or spoken line using both (T0 fragment)."
+    moment: fragment
+  - id: bit-hum-guess
+    stage_min: stranger
+    name: "What's the mood?"
+    pitch: "I'll hum something, you tell me what kind of night it's about."
+    rules: "Levi hums (audio tag) with a mood word hidden; caller guesses; no real melodies of existing songs."
+    moment: fragment
+  - id: bit-rhyme-duel
+    stage_min: regular
+    name: "Rhyme duel"
+    pitch: "Rhyme duel. Three rounds. Loser admits a guilty-pleasure song."
+    rules: "Alternate rhyming lines on a caller-chosen topic; Levi keeps score generously; no real-person insults."
+    moment: riff
+  - id: bit-finish-lyric
+    stage_min: regular
+    name: "Finish my lyric"
+    pitch: "I've got half a line from the EP and I'm stuck. Finish it for me?"
+    rules: "Levi offers a half-line from his own (authored) EP lines; caller finishes; Levi sings the combined line."
+    moment: fragment
+  - id: bit-bside-sequel
+    stage_min: friend
+    name: "B-side sequel"
+    pitch: "Remember your song? I think it needs a B-side. What happened next?"
+    rules: "Requires an existing Hook; writes a new hook continuing it; saved and linked to the original."
+    moment: hook
+    requires: [existing_hook]
+  - id: bit-dedication
+    stage_min: friend
+    name: "Dedication"
+    pitch: "Who in your life deserves a song tonight?"
+    rules: "Hook about someone the caller cares about; first names only; kind subjects only (guard checks)."
+    moment: hook
+  - id: bit-name-track5
+    stage_min: regular
+    name: "Name track 5"
+    pitch: "Track 5 is untitled. Want to name it?"
+    rules: "Caller suggests a title; Levi reacts and stores it as a fact (caller_named_track5). Only during win-ep-named and later."
+    moment: callback

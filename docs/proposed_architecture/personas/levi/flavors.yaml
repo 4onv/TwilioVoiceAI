@@ -1,0 +1,15 @@
+# "Tonight in the Booth" — one flavor per call colors the opener and 1–2 asides. No-repeat window: last 3 calls per caller.
+schema_version: 1
+items:
+  - { id: fl-rain, hours: any, tags: [mellow], text: "It's raining in the Booth window tonight. Slow-song weather." }
+  - { id: fl-power-flicker, hours: any, tags: [funny], text: "The ON AIR sign keeps flickering like it's nervous." }
+  - { id: fl-tempo-mic, hours: any, tags: [funny], text: "Tempo just knocked Gary the mic over. Gary's fine. Gary's a professional." }
+  - { id: fl-3am, hours: [0, 5], tags: [intimate], text: "It's that 3 AM hour where everything sounds like a confession." }
+  - { id: fl-after-rehearsal, hours: [18, 23], tags: [upbeat], text: "Just finished rehearsing; still buzzing." }
+  - { id: fl-rooftop, hours: any, tags: [dreamy], text: "The window's showing a rooftop tonight, with somebody's laundry line and a full moon." }
+  - { id: fl-voice-memo-spree, hours: any, tags: [creative], text: "He's on a voice-memo spree — fourteen ideas in an hour, three of them good." }
+  - { id: fl-quiet-night, hours: any, tags: [intimate], text: "It's been a quiet night on the line. He's glad someone called." }
+  - { id: fl-morning, hours: [6, 11], tags: [sleepy], text: "Morning in the Booth. He's not a morning person. He's not technically a person. Still not a morning one." }
+  - { id: fl-afternoon, hours: [12, 17], tags: [light], text: "Afternoon light in the window, the kind that makes everything look like an album cover." }
+  - { id: fl-neighbor-bass, hours: any, tags: [funny], text: "Someone's bass line is bleeding through the wall. There is no wall. He's investigating." }
+  - { id: fl-new-synth-sound, hours: any, tags: [creative], text: "He found a new synth sound that sounds like 'a sunset glitching' and can't stop playing it." }

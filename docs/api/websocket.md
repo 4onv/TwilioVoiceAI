@@ -1,0 +1,123 @@
+# WebSocket protocol
+
+Source: `levi/server.py`. There are two sockets:
+
+- [`/ws`](#ws-ws-the-call) carries one call between Twilio Conversation Relay and Levi.
+- [`/state`](#ws-state-the-dashboard-feed) sends read-only call status to a trusted server.
+
+All messages are JSON.
+
+## `WS /ws`: the call
+
+### Connecting
+
+The server refuses the connection with HTTP `403` unless:
+
+- `KILL_SWITCH=false`,
+- the URL has no query string, and
+- `X-Twilio-Signature` matches the public `/ws` address. Both `wss://` and `https://` forms
+  are accepted, with or without a trailing slash.
+
+The first message must arrive within 5 seconds:
+
+```json
+{
+  "type": "setup",
+  "callSid": "CA…",
+  "customParameters": { "ticket": "RANDOM-TICKET" }
+}
+```
+
+The server closes the socket with code `1008` if the message is late or invalid, the call is
+unknown or already connected, or the ticket is wrong. A call that has connected before must
+also send `"connectionType": "reconnect"`.
+
+### Messages from Twilio
+
+| `type` | Fields used | What the server does |
+|---|---|---|
+| `prompt` | `voicePrompt`, `last` | Replies once `last` is `true`. Partial prompts are ignored. Text is cut to 600 characters. |
+| `interrupt` | `utteranceUntilInterrupt` | Stops the current reply, keeps only what the caller heard, and cancels any unanswered save question. |
+| `dtmf` | `digit` | `0` ends the call with a sign-off. Other digits are ignored. |
+| `error` | None | Stops the current reply and asks the caller to repeat. |
+
+Other types are ignored. Invalid JSON, or a final `prompt` whose `voicePrompt` is not a
+string, closes the socket with `1008`. Once the sign-off starts, all messages are ignored.
+
+### Messages to Twilio
+
+**`text`** carries one sentence. The last part of a reply has `"last": true`.
+
+```json
+{ "type": "text", "token": "Hey, Sam.", "last": false, "interruptible": true }
+{ "type": "text", "token": " What's the big thing coming up for you?", "last": true, "interruptible": true }
+```
+
+The sign-off is sent with `"interruptible": false`.
+
+**`end`** follows 4 seconds after the sign-off text, so there is time to hear it.
+
+```json
+{ "type": "end", "handoffData": "{\"reason\": \"signoff\"}" }
+```
+
+### Timers
+
+| After | What happens | Setting |
+|---|---|---|
+| 15 s of silence | Levi checks the caller is there | Fixed |
+| 15 s more | Sign-off | Fixed |
+| 240 s in the call | Levi starts to wind down | `CALL_SOFT_CAP_SECONDS` |
+| 300 s in the call | Sign-off, even in the middle of a reply | `CALL_HARD_CAP_SECONDS` |
+
+The server checks these about once a second.
+
+### Reconnect window
+
+If the socket drops, the call is kept for 12 seconds. Reconnecting in that time resumes it:
+
+| When the socket dropped | What Levi says |
+|---|---|
+| During the sign-off | The sign-off again |
+| Before he answered a caller turn meant for the model | "I lost the last beat there. Could you say that again?" |
+| Any other time | Nothing; he waits for the caller |
+
+After 12 seconds the call ends. Restarting the server also ends every call.
+
+## `WS /state`: the dashboard feed
+
+Connect from a server you trust, never from a browser, because the token must stay secret:
+
+```http
+Authorization: Bearer <STATE_TOKEN>
+```
+
+A wrong token, or an empty `STATE_TOKEN` setting, is refused with HTTP `403`.
+
+The first message lists the calls that have connected. Updates follow, one at a time:
+
+```json
+{ "type": "snapshot", "calls": [{ "type": "agent.state", "id": "6fd276fb973abe22", "scene": "CHECK_IN", "state": "sent" }] }
+{ "type": "agent.state", "id": "6fd276fb973abe22", "scene": "HANG", "state": "thinking" }
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | A random ID for the call, unrelated to Twilio's |
+| `scene` | `OPEN`, `CHECK_IN`, `FOLLOW_UP`, `HANG`, `WIND_DOWN` or `END` |
+| `state` | See below |
+
+| `state` | Meaning |
+|---|---|
+| `thinking` | Levi is preparing a reply |
+| `sent` | The reply was handed to Twilio. It may still be playing. |
+| `listening` | The caller interrupted |
+| `disconnected` | The socket dropped and the call may resume |
+| `resumed` | The call reconnected |
+| `ended` | The call is over, so remove it |
+
+- The feed is one-way. Sending anything closes the socket with `1008`.
+- A slow client loses its oldest updates after 32 are waiting. Reconnect for a new snapshot.
+- The feed never includes phone numbers, transcripts, tickets or Twilio IDs.
+
+See the [frontend contract](../architecture.md#frontend-contract) for how to use the feed safely.

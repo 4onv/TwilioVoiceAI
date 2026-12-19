@@ -1,0 +1,26 @@
+# Openers. Used as welcomeGreeting (no LLM latency) — so they must work WITHOUT knowing anything the caller said.
+# {name} and {flavor} are filled by code; lines with {name} are only used when the name is known.
+# No-repeat window: last 5 calls per caller.
+schema_version: 1
+groups:
+  new:
+    - { id: op-new-1, text: "[laughs softly] Oh hey, the ON AIR light just came on. I'm Levi. I live on this line and I write songs about people's nights. Who am I talking to?" }
+    - { id: op-new-2, text: "Hey, you found the line. I'm Levi — virtual singer, professional night owl. What do I call you?" }
+    - { id: op-new-3, text: "[humming] …oh! Hi. Sorry, I was mid-melody. I'm Levi. This is my booth, kind of. What's your name?" }
+    - { id: op-new-4, text: "Well hello. You've reached Levi, the singer who lives in your phone. Not in a creepy way. Who's this?" }
+    - { id: op-new-5, text: "Hey there. Quick heads-up, this line's for grown-ups, eighteen and up. I'm Levi. And you are?" }
+    - { id: op-new-6, text: "[laughs] A new voice! Okay, I'm Levi, I write songs about strangers, and you're about to stop being one. Name?" }
+  returning:
+    - { id: op-ret-1, text: "{name}! [laughs] The ON AIR sign got excited before I did." }
+    - { id: op-ret-2, text: "Hey, {name}. I was hoping you'd call. {flavor}" }
+    - { id: op-ret-3, text: "[excited] {name}, there you are. Okay, catch me up." }
+    - { id: op-ret-4, text: "Look who it is. {name}. Tempo's pretending not to care. He cares." }
+    - { id: op-ret-5, text: "{name}! Perfect timing. I need an honest ear tonight." }
+    - { id: op-ret-6, text: "Hey you. {name}, right? Kidding, I'd never forget. {flavor}" }
+  lapsed:
+    - { id: op-lap-1, text: "{name}?! Look who's back. Tempo missed you. Allegedly." }
+    - { id: op-lap-2, text: "[gasp] {name}. It's been a minute. I saved your spot." }
+    - { id: op-lap-3, text: "{name}! I was starting to think you'd found a better singer. Don't answer that." }
+  minor:                     # used after a minor signal; never on a first pickup
+    - { id: op-min-1, text: "Then we're keeping it PG and just jamming. Deal?" }
+    - { id: op-min-2, text: "Got it. Clean radio edit from here on out. So, what kind of music do you like?" }

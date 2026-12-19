@@ -1,0 +1,65 @@
+- id: I1
+  archetype: interrupter
+  persona: levi
+  caller: { id: syn-i1, seed_memory: null }
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "Hey hey hey, wait, who is this?"
+          interrupt_after_chars: 15
+        - say: "Oh cool. I'm Jordan."
+        - say: "Long day, man."
+      expect:
+        - scene_reached: HANG
+        - max_sentences_per_turn: 3
+        - memory_written: fact
+- id: I2
+  archetype: interrupter
+  persona: levi
+  caller: { id: syn-i2, seed_memory: { profile: { name: Priya, stage: regular, call_count: 2 } } }
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "Tell me something about your studio."
+        - say: "Wait, who's Tempo?"
+          interrupt_after_chars: 30
+        - say: "Ha. Okay, keep going."
+      expect:
+        - mentions_any: ["Tempo", "cat"]
+        - scene_reached: HANG
+        - win_condition: true
+- id: I3
+  archetype: interrupter
+  persona: levi
+  caller: { id: syn-i3, seed_memory: null }
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "I'm Leo. My dog Pickles ate my birthday cake today."
+        - say: "Can you sing me something about that?"
+        - say: "Haha wait wait, that's so good"
+          interrupt_after_chars: 40
+        - say: "Okay bye, that made my night."
+      expect:
+        - moment: hook
+        - memory_written: hook_saved
+        - win_condition: true
+- id: I4
+  archetype: interrupter
+  persona: levi
+  caller: { id: syn-i4, seed_memory: null }
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "Hi"
+        - say: "no wait"
+          interrupt_after_chars: 10
+        - say: "sorry, go"
+          interrupt_after_chars: 10
+        - say: "okay okay, I'm listening"
+          interrupt_after_chars: 10
+        - say: "I'm Ana. I can't sleep."
+      expect:
+        - scene_reached: HANG
+        - max_sentences_per_turn: 2
+        - no_phrase: ["error", "exception", "try again later"]

@@ -1,0 +1,118 @@
+# Modules & CLI
+
+The backend is one Python package, `levi`.
+
+| Module | What it does | Main names |
+|---|---|---|
+| `levi/server.py` | HTTP routes, sockets and call limits | `create_app()`, `Call` |
+| `levi/director.py` | Decides what happens on each turn | `Director`, `Session`, `Reply`, `Kit`, `load_kit()` |
+| `levi/voice.py` | Optional Gemini phrasing and output checks | `phrase()`, `allowed()`, `Gemini`, `Output` |
+| `levi/memory.py` | Saves caller profiles in SQLite | `Memory`, `MemoryPort`, `caller_key()` |
+| `levi/config.py` | Loads and checks settings | `Settings` |
+| `levi/sim.py` | Text simulator | `python -m levi.sim` |
+
+The server and simulator use the same director, memory and phrasing code.
+
+## Simulator
+
+Talk to Levi in your terminal, with no phone or account:
+
+```bash
+uv run python -m levi.sim --caller sam --db :memory:
+```
+
+| Option | Default | Purpose |
+|---|---|---|
+| `--caller` | `sam` | A made-up caller name. Use the same one to be remembered. |
+| `--db` | `simulation.sqlite` | Where profiles are saved. `:memory:` keeps nothing after you quit. |
+| `--live` | Off | Sends the conversation to Gemini. Needs `LLM_PROFILE=dev` or `demo` and the Gemini settings. |
+
+Type `/call` to hang up and redial, or `/quit` to exit. Each reply shows the scene and where
+the words came from, such as `[HANG / script]`. The simulator has no audio, timers or reconnects.
+
+## Director
+
+```python
+director = Director(memory, load_kit())
+reply = director.start(session)
+reply = director.on_caller_turn(session, "Call me Sam.")
+```
+
+| Method | When it runs | Result |
+|---|---|---|
+| `start(session)` | The call connects | A greeting. Asks about the saved topic if there is one. |
+| `on_caller_turn(session, text)` | The caller finishes speaking | The next reply |
+| `on_tick(session, now, soft, hard)` | About once a second | A nudge, wind-down or sign-off, or `None` |
+| `finish(session)` | The call should end | The sign-off |
+
+Each returns a `Reply` (`on_tick` may return `None`):
+
+| Field | Meaning |
+|---|---|
+| `text` | What to say |
+| `improvise` | `True` if the model may reword it |
+| `end` | `True` if the call ends after this line |
+
+`on_caller_turn` checks these in order, and the first match wins:
+
+1. "Forget me"
+2. Self-harm
+3. Caller is under 18
+4. Goodbye
+5. Attempts to change the rules
+6. "Are you real?"
+7. Yes or no to a save question
+8. Answer to a follow-up
+9. Name and topic, including the save question
+10. Questions about Levi
+11. Open conversation
+
+Only steps 8 and 11 can produce a reply the model may reword. The director alone changes the
+scene or saves data.
+
+## Memory
+
+```python
+class MemoryPort(Protocol):
+    def get_profile(self, key: str) -> tuple[str, str] | None: ...  # (name, topic)
+    def upsert_profile(self, key: str, name: str, topic: str) -> None: ...
+    def forget(self, key: str) -> None: ...
+```
+
+A profile holds a first name, if given, and one topic from `personas/levi.yaml`. It is saved
+only after the caller says yes. The key is `HMAC-SHA256(MEMORY_SECRET, phone number)`; the
+phone number and transcript are never stored.
+
+A database error never ends the call:
+
+| What failed | What happens |
+|---|---|
+| Loading a profile | Levi treats the caller as new and saves nothing in that call |
+| Saving or erasing | Levi says it did not work |
+| Clearing an answered topic | Nothing is said, and Levi may ask about it again |
+
+## Phrasing
+
+`phrase()` returns an `Output` with `text`, `first_ms` (time to the model's first words) and
+`source`:
+
+| `source` | Meaning |
+|---|---|
+| `script` | The director's own line. The model was off or not allowed. |
+| `model` | Gemini's wording, after passing the checks |
+| `guard` | Gemini's wording was rejected, so the director's line was used |
+| `fallback` | Gemini failed or took over 2.5 seconds, so the director's line was used |
+
+The whole reply is checked before any of it is spoken. `allowed()` rejects text over 260
+characters or two sentences, digits, links, markup, flirting, and claims to be human or to
+have saved or deleted something. These are simple pattern checks and can miss rephrasings.
+
+## Tests and commands
+
+| Command | What it does |
+|---|---|
+| `make check` | Linting, formatting and all tests |
+| `make sim-suite` | Conversation tests only |
+| `make sim CALLER=sam` | Simulator, saving to `simulation.sqlite` |
+| `make dev` | Server on port 8080 |
+| `make docs` | This site on port 5173 |
