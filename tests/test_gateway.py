@@ -1,4 +1,5 @@
 import asyncio
+import time
 from xml.etree import ElementTree as ET
 
 import pytest
@@ -192,3 +193,84 @@ def test_daily_limit_and_callback_cleanup(client):
         assert post(client, sid, path="/voice/after").is_success
     assert "Reject" in post(client, "CA-seven").text
     admit(client, "CA-other", "+12025550177")
+
+
+def next_ended(observer):
+    while True:
+        ev = observer.receive_json()
+        if ev.get("state") == "ended":
+            return ev
+        assert "reason" not in ev
+
+
+def test_ended_reason_signoff(client):
+    with client.websocket_connect(
+        "/state", headers={"Authorization": f"Bearer {TOKEN}"}
+    ) as observer:
+        assert observer.receive_json()["type"] == "snapshot"
+        setup = admit(client, "CA-reason-signoff")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            ws.send_json({"type": "dtmf", "digit": "0"})
+            assert "signing off" in line(ws)
+            for value in (True, False):
+                ws.send_json({"type": "info", "name": "agentSpeaking", "value": value})
+            assert ws.receive_json()["type"] == "end"
+        ended = next_ended(observer)
+        assert ended["scene"] == "END"
+        assert ended["reason"] == "signoff"
+
+
+def test_ended_reason_hangup(client):
+    with client.websocket_connect(
+        "/state", headers={"Authorization": f"Bearer {TOKEN}"}
+    ) as observer:
+        assert observer.receive_json()["type"] == "snapshot"
+        setup = admit(client, "CA-reason-hangup")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+        assert post(client, "CA-reason-hangup", path="/voice/after").is_success
+        ended = next_ended(observer)
+        assert ended["scene"] == "END"
+        assert ended["reason"] == "hangup"
+
+
+def test_ended_reason_expired(client, monkeypatch):
+    real_monotonic = time.monotonic
+    offset = [0.0]
+    monkeypatch.setattr(time, "monotonic", lambda: real_monotonic() + offset[0])
+
+    with client.websocket_connect(
+        "/state", headers={"Authorization": f"Bearer {TOKEN}"}
+    ) as observer:
+        assert observer.receive_json()["type"] == "snapshot"
+        setup = admit(client, "CA-reason-expired")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+        # Advance past the 12-second reconnect window and trigger expire() via a new admission.
+        offset[0] = 20.0
+        admit(client, "CA-trigger-expire", "+12025550188")
+        ended = next_ended(observer)
+        assert ended["scene"] == "END"
+        assert ended["reason"] == "expired"
+        post(client, "CA-trigger-expire", "+12025550188", path="/voice/after")
+
+
+def test_ended_reason_relay_error(client):
+    with client.websocket_connect(
+        "/state", headers={"Authorization": f"Bearer {TOKEN}"}
+    ) as observer:
+        assert observer.receive_json()["type"] == "snapshot"
+        with connect(client) as ws:
+            ws.send_json(admit(client, "CA-reason-relay-error"))
+            line(ws)
+            ws.send_json({"type": "error"})
+            line(ws)
+            ws.send_json({"type": "error"})
+            assert ws.receive_json()["type"] == "end"
+        ended = next_ended(observer)
+        assert ended["scene"] == "END"
+        assert ended["reason"] == "relay_error"
