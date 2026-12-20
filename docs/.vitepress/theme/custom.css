@@ -79,3 +79,8 @@
 .vp-doc div[class*="language-"] > .lang {
   color: var(--vp-c-text-2);
 }
+
+/* Keep the search label identical for voice control and visible text. */
+.VPNav .DocSearch-Button .DocSearch-Button-Keys {
+  display: none;
+}
