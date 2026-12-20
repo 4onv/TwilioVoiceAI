@@ -97,6 +97,63 @@ def test_calls(client):
     assert "12025550111" not in row[0]
 
 
+def test_reconnect_state_feed_and_recovery(client):
+    from concurrent.futures import ThreadPoolExecutor
+
+    def recv_state(observer, timeout=2.0):
+        pool = ThreadPoolExecutor(max_workers=1)
+        try:
+            return pool.submit(observer.receive_json).result(timeout=timeout)
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
+    setup = admit(client, "CA-reconnect-state")
+    with client.websocket_connect(
+        "/state", headers={"Authorization": f"Bearer {TOKEN}"}
+    ) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            assert "Ada" in line(ws, "Call me Ada")
+            for expected in ("thinking", "sent", "thinking", "sent"):
+                assert recv_state(observer)["state"] == expected
+            # Send a caller turn handled by the slow model and drop before a reply is sent.
+            ws.send_json({"type": "prompt", "voicePrompt": "I'm nervous", "last": True})
+            thinking = recv_state(observer)
+            assert thinking["state"] == "thinking"
+            call_id = thinking["id"]
+
+        disconnected = recv_state(observer)
+        assert disconnected["state"] == "disconnected"
+        assert disconnected["id"] == call_id
+
+        with connect(client) as ws:
+            ws.send_json({**setup, "connectionType": "reconnect"})
+            assert line(ws) == "I lost the last beat there. Could you say that again?"
+            resumed = recv_state(observer)
+            assert resumed["state"] == "resumed"
+            assert resumed["id"] == call_id
+            for expected in ("thinking", "sent"):
+                ev = recv_state(observer)
+                assert ev["state"] == expected
+                assert ev["id"] == call_id
+            assert "Ada" in line(ws, "What's my name?")
+            for expected in ("thinking", "sent"):
+                ev = recv_state(observer)
+                assert ev["state"] == expected
+                assert ev["id"] == call_id
+
+        disconnected_after = recv_state(observer)
+        assert disconnected_after["state"] == "disconnected"
+        assert disconnected_after["id"] == call_id
+        assert post(client, "CA-reconnect-state", path="/voice/after").is_success
+        ended = recv_state(observer)
+        assert ended["state"] == "ended"
+        assert ended["id"] == call_id
+
+
 def test_reconnect_and_barge_in(client):
     setup = admit(client, "CA4")
     with client.websocket_connect(
