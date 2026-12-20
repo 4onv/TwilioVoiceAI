@@ -1,6 +1,8 @@
 # Levi — The Late-Night Line
 
-> **A fictional pop singer who lives on a phone line.** You call him the way you'd call a friend who happens to be a musician. He improvises, he remembers you, he follows up on your life, and his own story keeps moving between calls. When the moment is right, he sings you a line he made from your story, and next time he remembers it.
+Levi is a virtual pop singer on a phone line. Tell him about tomorrow’s audition and give him permission to remember it. When you call back, he asks how it went. Music generation and song replay are planned.
+
+**Testing the shared number?** Follow the [first phone call checklist](getting-started/first-call.md) for setup, checks, live testing and cleanup.
 
 This site is the team's **single shared picture** of what we're building, why each part exists, and what to do when something breaks. It is not paperwork written after the fact. If two of us disagree about how something works, the docs decide. If the docs are wrong, we fix the docs first (see [Decision protocol](team/decision-protocol.md)).
 

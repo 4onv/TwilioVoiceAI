@@ -60,3 +60,34 @@ nerves:
   - ["No", "this call"]
   - ["I'm scared", "looping"]
   - ["I'm nervous", "rehearse"]
+casual_name:
+  - ["Hi, I'm Avery.", "Avery"]
+  - ["What is my name?", "Avery"]
+  - ["My audition is tomorrow.", "save"]
+  - ["Yeah, go ahead.", "next time"]
+  - ["/call", "Avery"]
+  - ["Hello", "audition"]
+  - ["I got the part!", "chorus"]
+name_only:
+  - ["Sam.", "Sam"]
+  - ["I'm 5 minutes away from my gig.", "save"]
+  - ["Yes", "next time"]
+  - ["/call", "Sam"]
+not_a_name:
+  - ["I'm fine.", "tonight"]
+  - ["What's my name?", "call you"]
+corrected_news:
+  - ["I've got an exam", "save"]
+  - ["Yes", "ask"]
+  - ["/call", "exam"]
+  - ["I didn't fail, I passed!", "chorus"]
+minor_age:
+  - ["I'm 17 years old", "adults"]
+stay:
+  - ["Please don't hang up", "tonight"]
+  - ["I'm ten minutes away from my interview", "save"]
+lost_confirmation:
+  - ["My recital is tomorrow", "save"]
+  - ["", "again"]
+  - ["Yes", "piece"]
+  - ["/call", "virtual"]
