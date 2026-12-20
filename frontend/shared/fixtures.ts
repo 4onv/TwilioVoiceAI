@@ -173,6 +173,14 @@ export const RECENT_ENDED_SNAPSHOT: SnapshotEvent = {
 // Representative incremental SSE delta events
 // ---------------------------------------------------------------------------
 
+export const SPEAKING_DELTA_EVENT: AgentStateEvent = {
+  type: "agent.state",
+  id: "6fd276fb973abe22",
+  scene: "CHECK_IN",
+  state: "speaking",
+  receivedAt: "2026-12-19T12:00:05.000Z",
+};
+
 export const DISCONNECTED_DELTA_EVENT: AgentStateEvent = {
   type: "agent.state",
   id: "6fd276fb973abe22",

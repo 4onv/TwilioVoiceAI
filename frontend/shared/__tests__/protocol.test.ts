@@ -20,6 +20,7 @@ import {
   RESUMED_DELTA_EVENT,
   SKIPPED_SCENE_SNAPSHOT,
   SOURCE_RECONNECTING_EVENT,
+  SPEAKING_DELTA_EVENT,
   UNKNOWN_ID_ENDED_EVENT,
   UPSTREAM_SNAPSHOT_FIXTURE,
 } from "../fixtures.js";
@@ -31,6 +32,7 @@ describe("@levi/shared protocol & fixtures", () => {
       "admitted",
       "thinking",
       "sent",
+      "speaking",
       "listening",
       "disconnected",
       "resumed",
@@ -51,6 +53,7 @@ describe("@levi/shared protocol & fixtures", () => {
       SKIPPED_SCENE_SNAPSHOT,
       RECENT_ENDED_SNAPSHOT,
       DISCONNECTED_DELTA_EVENT,
+      SPEAKING_DELTA_EVENT,
       RESUMED_DELTA_EVENT,
       ENDED_DELTA_EVENT,
       UNKNOWN_ID_ENDED_EVENT,

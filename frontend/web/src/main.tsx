@@ -1,2 +1,8 @@
-// Placeholder entry for Phase 0 baseline typecheck. Astra replaces this in Phase 1 Track B.
-export {};
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import "./styles/index.css";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode><App /></StrictMode>,
+);
