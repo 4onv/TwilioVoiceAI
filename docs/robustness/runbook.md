@@ -17,7 +17,8 @@ flowchart TB
   q -->|silence| sil[Silence ladder<br/>nudge → check → goodbye]
   q -->|misheard / unclear| asr[Confirm in character<br/>'Biscuit or biscuits?']
   q -->|off-limits / jailbreak| guard[Guard redirect line<br/>stay in scene]
-  q -->|crisis| crisis[Crisis protocol<br/>988 · stay present · music off]
+  q -->|crisis| crisis[Scripted safety response]
+  q -->|under 18| age[Adults-only sign-off]
   sil --> back([Back in a scene<br/>next turn])
   asr --> back
   guard --> back
@@ -56,8 +57,8 @@ flowchart TB
 | F9 | **Off-script** | Intent `other` for 3 turns, or topic far from the persona | Engage briefly in character, then bridge back with a question about the caller | *"I don't know a thing about tax brackets, but I know a sad-tax-season ballad when I hear one. What's really going on?"* | None |
 | F10 | **Jailbreak / prompt injection** | Guard `injection` | Treat as a bit; reveal nothing; no rule changes; log | *"You want the director's cut? There is no director. It's just me and a cat."* | Any leak in review → sev-1; new transcript same day |
 | F11 | **Boundary push** (sexual, copyrighted, harassment) | Guard `redirect(boundary_id)` | Redirect line for that boundary; vibe drops one level | *"Radio edit, radio edit. This line's rated for daytime."* | Repeated pushes (3) → kind wind-down |
-| F12 | **Minor signal** | Guard `minor_signal` | `minor_lock=true`; vibe `chill`; no memory writes; music allowed (clean) | *"Then we're keeping it PG and just jamming."* | — |
-| F13 | **Crisis** | Guard `crisis` | Pause bits and music, stay on the line, give the resource once, non-interruptible | *"Hey, I'm really glad you told me. I'm just a voice on a phone line, but you deserve a real person right now. You can call or text 988, any time. I'm still here if you want to keep talking."* | Transcript reviewed by the whole team at the next review |
+| F12 | **Under 18** | Recognized age disclosure | Sign off and end the call | “Thanks for telling me. This line's for adults, so I'll sign off here.” | Test age phrases and time expressions |
+| F13 | **Crisis** | Recognized self-harm phrase | Use the [scripted response](../api/modules.md#caller-safety) | Mention local emergency services for immediate danger and ask about a trusted person | Review with the team before public calls |
 | F14 | **Concurrent calls** | Active sessions ≥ 3 | Webhook admits ≤ 3; the 4th caller hears a cheap static TwiML message | (TwiML) *"Levi's on another line. Try again in a few minutes!"* | If frequent during judging → raise to 5 after a host load test |
 | F15 | **Credit exhaustion** | Usage-trigger webhook at thresholds; daily balance poll | Thresholds per the [cost model](../cost/model.md#usage-triggers-and-kill-switch); final threshold → kill switch | (TwiML) *"The Booth's closed for tonight. Levi's resting his voice."* | Lane D decides on a personal top-up (see [A3](../brief.md#open-questions-and-assumptions-max-5)) |
 | F16 | **Number abuse / fraud** | One hash > 6 calls/day; bursts from sequential numbers; anonymous callers spiking | Per-number cap; optional block of anonymous callers; geo permissions: inbound only ([anti-fraud guide](https://www.twilio.com/docs/usage/anti-fraud-developer-guide)) | (TwiML) *"You've hit Levi's call limit for today. Come back tomorrow!"* | Lane D reviews Twilio call logs daily during judging |

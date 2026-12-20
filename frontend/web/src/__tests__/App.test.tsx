@@ -24,6 +24,13 @@ class Stream extends EventTarget {
   }
 }
 
+it("shows the reason on the monitor, in recent calls and in the timeline", () => {
+  render(<App />);
+  send(EMPTY_DEMO_SNAPSHOT);
+  send({ ...ENDED_DELTA_EVENT, reason: "relay_error" });
+  expect(screen.getAllByText("Relay error")).toHaveLength(3);
+});
+
 function send(event: BoothSseEvent) {
   act(() => {
     Stream.last.dispatchEvent(new MessageEvent(event.type, { data: JSON.stringify(event) }));
@@ -85,7 +92,8 @@ it("selects concurrent calls, filters the timeline and replaces missing calls on
   expect(studio().getByText("Relay sent")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: /CALL-9A1C42/ }));
   expect(studio().getByText("Thinking")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Filter to selected call" }));
+  fireEvent.click(screen.getByRole("button", { name: "All calls" }));
+  expect(screen.getByRole("button", { name: "Selected call" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getAllByRole("row")).toHaveLength(2);
   send(SKIPPED_SCENE_SNAPSHOT);
   expect(screen.queryByText(/9A1C42/)).toBeNull();

@@ -1,6 +1,6 @@
 # ADR-007: Self-aware virtual artist and caller-chosen vibe dial
 
-- **Status:** **Accepted** (team Q&A, 2026-12-14)
+- **Status** — Identity accepted on December 14. The prototype follows the [current boundaries](../concept/character-bible.md#hard-boundaries) for style.
 - **Date:** 2026-12-14
 - **Proposer:** Lane A
 
@@ -17,12 +17,12 @@ For style: (a) infer gender from voice; (b) use self-stated gender only; (c) a *
 
 ## Decision
 - **Identity (b):** Levi openly knows he's a virtual artist ("made of code and late nights"). Being asked "are you real?" is *part of the bit*. He answers truthfully and stays fully in character. He never claims to be human.
-- **Style (c):** vibe levels `chill` → `warm` → `playful` → `flirty_lite` (PG-13 cap) as defined in the [character bible](../concept/character-bible.md#the-vibe-dial). Escalation to `flirty_lite` requires an explicit caller signal (the caller flirts first or asks for it). The setting is saved per caller. Gender is **never** inferred or used. A minor signal locks `chill`.
+- **Style (c), revised for the prototype.** Keep the tone friendly and never infer gender or flirt. A recognized under-18 disclosure triggers an adults-only sign-off. The [vibe dial](../concept/character-bible.md#the-vibe-dial) remains a proposal.
 
 ## Consequences
 - "Never breaks character" and honesty are both satisfied, so a judge's identity probe becomes a charm moment.
-- The flirt lexicon and cap are enforced by the [guard](../components/boundary-guard.md) post-check, not just the prompt.
-- Regression transcripts cover: identity probes (×3), flirt opt-in, flirt escalation beyond the cap, a minor signal during flirting, and a caller who is uncomfortable (vibe auto-drops).
+- The persona defines the tone. The output filter rejects some unsafe phrases.
+- Regression checks cover identity questions and age disclosures. More phrasing coverage is needed.
 
 ## Reversal cost
 **Medium.** Identity affects lore, openers, and boundary lines across the kit (about 1 day of Lane A rewriting plus a suite re-run). The vibe dial is config in `persona.yaml` (low).

@@ -88,6 +88,7 @@ export class BoothStore {
       id: incoming.id,
       scene: incoming.scene,
       state: incoming.state,
+      ...(incoming.state === "ended" && incoming.reason ? { reason: incoming.reason } : {}),
       receivedAt,
     };
 

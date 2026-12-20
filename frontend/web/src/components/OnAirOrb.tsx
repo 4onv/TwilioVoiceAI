@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from "react";
 import { Radio, ScanLine } from "lucide-react";
-import { formatCallAlias, STATE_LABELS, type BoothMode, type CallRecord } from "@levi/shared/protocol";
+import { formatCallAlias, callStatus, type BoothMode, type CallRecord } from "@levi/shared/protocol";
 
 // Project a rippled sphere as a set of fine rings. This is decorative geometry,
 // independent of voice data and playback timing.
@@ -72,7 +72,7 @@ export function OnAirOrb({ call, mode, stale, deadline }: Props) {
       {state === "speaking" && !stale && <div className="speaking-ring" aria-hidden="true" />}
     </div>
     <div className="readout" role="status">
-      <strong>{state ? STATE_LABELS[state] : stale ? "Waiting for stream" : "Standby"}</strong>
+      <strong>{call ? callStatus(call) : stale ? "Waiting for stream" : "Standby"}</strong>
       <p>{stale ? "Waiting for a fresh snapshot" :
         state === "disconnected" ? deadline ? <Estimate key={deadline} deadline={deadline} /> : "Awaiting update"
         : call ? <><ScanLine size={14} />{call.scene.replace("_", " ")}</>

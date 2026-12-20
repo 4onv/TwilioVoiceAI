@@ -28,7 +28,7 @@ export default withMermaid({
     nav: [
       { text: "Home", link: "/" },
       { text: "The Brief", link: "/brief" },
-      { text: "Start Here", link: "/getting-started/local-dev" },
+      { text: "Start Here", link: "/getting-started/try-it" },
       { text: "Existing API", link: "/api/" },
       { text: "Architecture", link: "/architecture/overview" },
       { text: "Plan", link: "/plan/milestones" },
@@ -40,6 +40,7 @@ export default withMermaid({
       {
         text: "Start Here",
         items: [
+          { text: "Try Levi in five minutes", link: "/getting-started/try-it" },
           { text: "Run it locally", link: "/getting-started/local-dev" },
           { text: "First phone call", link: "/getting-started/first-call" },
         ],

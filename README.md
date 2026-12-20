@@ -1,6 +1,10 @@
 # Levi
 
-An adult caller tells a virtual pop artist about tomorrow’s audition. With permission, Levi remembers it. When the caller rings back, he asks how it went.
+Levi is a virtual pop singer who asks an adult caller for permission to remember an upcoming event. Call back after the audition and he asks how it went.
+
+**[Watch the simulator demo](https://4onv.github.io/TwilioVoiceAI/getting-started/try-it#watch-the-demo)** · [Try it in five minutes](docs/getting-started/try-it.md) · [See what works today](docs/api/index.md#built-today-vs-target)
+
+The video shows actual scripted text from the local simulator. For a private view of call events, run [The Booth](frontend/README.md).
 
 ![Voice call path from Twilio to the FastAPI gateway and Python director](docs/architecture.svg)
 

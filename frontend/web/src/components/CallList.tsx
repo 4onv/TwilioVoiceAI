@@ -1,5 +1,5 @@
 import { Headphones, Phone, PhoneOff } from "lucide-react";
-import { formatCallAlias, STATE_LABELS, type CallRecord } from "@levi/shared/protocol";
+import { formatCallAlias, callStatus, type CallRecord } from "@levi/shared/protocol";
 
 interface Props {
   active: CallRecord[];
@@ -19,7 +19,7 @@ export function CallList({ active, recent, selectedId, onSelect }: Props) {
       {records.map(call => <button key={call.id} aria-pressed={selectedId === call.id}
         onClick={() => onSelect(selectedId === call.id ? undefined : call.id)}>
         <Icon size={16} />
-        <span>{formatCallAlias(call.id)}<small>{STATE_LABELS[call.state]}</small></span>
+        <span>{formatCallAlias(call.id)}<small>{callStatus(call)}</small></span>
       </button>)}
     </section>;
   }

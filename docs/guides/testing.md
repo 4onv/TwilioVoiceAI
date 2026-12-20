@@ -1,6 +1,6 @@
 # Testing and regression coverage
 
-The baseline at `63d8533` has **41 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+The suite has **47 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
 
 ```sh
 uv sync --locked
@@ -10,15 +10,15 @@ uv run pytest --collect-only -q
 uv run pytest -q
 ```
 
-Expect clean lint and formatting, then 41 collected and 41 passed on the baseline. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+Expect clean lint and formatting, then 47 collected and 47 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
 
-## Dialogue and phrasing · 26
+## Dialogue and phrasing · 27
 
 ```sh
 uv run pytest tests/test_engine.py -v
 ```
 
-`test_transcript` runs **21** named scenarios from `tests/transcripts.yaml`. Each starts with its own in-memory database and a virtual introduction. Each row checks a case-sensitive reply fragment. `/call` replaces the session while keeping the same caller key and database.
+`test_transcript` runs **22** named scenarios from `tests/transcripts.yaml`. Each starts with its own in-memory database and a virtual introduction. Each row checks a case-sensitive reply fragment. `/call` replaces the session while keeping the same caller key and database.
 
 | Scenario IDs | What must survive a change |
 | --- | --- |
@@ -29,10 +29,11 @@ uv run pytest tests/test_engine.py -v
 | `age`, `minor_age`, `stay` | Sign off for disclosed minor ages in words or digits. Stay on the line for “don't hang up” and time expressions. |
 | `identity`, `injection`, `no_music` | Disclose virtual identity, stick to approved facts, resist role changes and keep song requests spoken. |
 | `silence`, `nerves` | Recover from blank input and vary the second response to anxiety. |
+| `crisis_reply` | The scripted response mentions local emergency services. This checks one recognized phrase. |
 
 The other **five** cases check timers (silence prompt, sign-off and both caps), interrupted history (keep the heard prefix) and three `test_phrasing` outcomes. A slow stub produces `fallback`, a link produces `guard` and clean text produces `model`. The slow test uses a shortened timeout.
 
-## Gateway · 7
+## Gateway · 12
 
 ```sh
 uv run pytest tests/test_gateway.py -v
@@ -47,6 +48,8 @@ uv run pytest tests/test_gateway.py -v
 | `relay_error_clears_consent_and_repeated_failure_ends` | Drop pending consent on failure, allow recovery and end on a repeated error without another prompt. |
 | `dtmf_and_playback` | Keypad zero triggers a sign-off. The playback start and stop sequence leads to an end frame. |
 | `daily_limit_and_callback_cleanup` | Callbacks free slots. The seventh call from one number is busy while another number can enter. |
+| `reconnect_state_feed_and_recovery` | Keep the same ID, emit disconnected and resumed events, recover an unanswered turn and remember the name. |
+| `ended_reason_signoff`, `ended_reason_hangup`, `ended_reason_expired`, `ended_reason_relay_error` | Publish the matching reason only on an ended event. |
 
 ## Storage and provider checks · 7
 
@@ -67,6 +70,21 @@ uv run pytest tests/test_loopback.py -v
 ```
 
 `test_loopback` starts Uvicorn on a temporary local port, runs the synthetic relay check and places three simulated calls. Expect a consented save, a personalized redial and a fresh greeting after deletion. If only this fails, check local socket access and the locked dependencies before changing dialogue.
+
+## Dashboard checks
+
+From the repository root with Node 22 and uv installed, run the same checks as the Dashboard workflow.
+
+```sh
+cd frontend
+npm ci
+npm run build
+npm test
+npm run test:loopback
+cd ..
+```
+
+The local driver sends signed synthetic calls through FastAPI and the compiled dashboard server. It verifies access controls, interruption, reconnect, the sign-off reason, caller isolation, redial and resync. It also checks the event stream for the test secrets and caller details.
 
 ## Reproduce a failure
 

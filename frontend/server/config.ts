@@ -50,10 +50,13 @@ export function validateUpstreamWsUrl(rawUrl: string): string {
   return parsed.toString();
 }
 
+export function envPath(serverDir = path.dirname(fileURLToPath(import.meta.url))): string {
+  const root = path.basename(serverDir) === "dist" ? path.dirname(serverDir) : serverDir;
+  return path.resolve(root, "..", ".env");
+}
+
 export function loadEnvFile(): void {
-  const serverDir = path.dirname(fileURLToPath(import.meta.url));
-  const frontendRoot = path.resolve(serverDir, "..");
-  dotenv.config({ path: path.join(frontendRoot, ".env") });
+  dotenv.config({ path: envPath() });
 }
 
 export function parseConfig(env: NodeJS.ProcessEnv = process.env): BffConfig {

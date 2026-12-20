@@ -82,8 +82,9 @@ Tickets and bearer tokens are compared in constant time.
 | Persona | One file, `personas/levi.yaml` | A folder-based [persona kit](../concept/persona-kit.md); a draft is in `docs/proposed_architecture/personas/` |
 | Phrasing | Scripted lines, or Gemini when configured | Several providers with a backup model ([phrasing LLM](../components/phrasing-llm.md)) |
 | Safety | Regex rules in the director, plus an output filter | Separate [boundary guard](../components/boundary-guard.md) with a classifier |
-| Under-18 caller | Signs off and ends the call | Stays on the line with a clean, locked vibe |
-| Self-harm | Points to local emergency services and someone trusted | Shares the 988 line |
+| Under-18 caller | Recognized age disclosures trigger an adults-only sign-off | Keep the same boundary and test more phrasings |
+| Self-harm | A recognized phrase triggers a scripted response about immediate danger and reaching a trusted person | Keep the location-neutral response and review it with the team |
+| Dashboard | [The Booth](../guides/frontend.md) shows simulated or local live state, including call-ending reasons | Authenticated, per-viewer access for public use |
 | Silence | Nudge at 15 s, sign-off after 15 s more | Nudge, check, goodbye over 26 s |
 | Call length | Wind-down at 240 s, sign-off at 300 s | 360 s and 480 s ([cost guard](../components/cost-guard.md)) |
 | Closed or over limit | Busy signal (`<Reject>`) | In-character "studio's closed" message |

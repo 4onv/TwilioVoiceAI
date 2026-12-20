@@ -28,7 +28,7 @@ export function reduceStream(state: Monitor, action: Action): Monitor {
   }
 
   const { id, state: status, scene, receivedAt } = event;
-  const record = { id, state: status, scene, receivedAt };
+  const record = { id, state: status, scene, receivedAt, reason: event.reason };
   const deadlines = new Map(state.deadlines);
   if (status === "disconnected") {
     if (!deadlines.has(id)) deadlines.set(id, now + DISCONNECT_ESTIMATE_SECONDS * 1000);

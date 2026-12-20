@@ -105,7 +105,7 @@ Rules:
 
 - **History reflects what the caller actually heard.** On `interrupt` we truncate Levi's turn to `utteranceUntilInterrupt`, so he never "remembers" saying something the caller never heard.
 - **Hooks and tracks are interruptible too.** If a caller talks over a song, Levi stops and responds. The song is still saved, so it can be replayed later.
-- **Non-interruptible text is rare:** only the 18+ notice on a first call and the crisis-line sentence use `interruptible=false`.
+- **Sign-off** uses `interruptible=false`. Other replies, including the scripted safety response, remain interruptible.
 
 ## Tool calls
 
@@ -119,7 +119,7 @@ The LLM may *propose* actions through tool calls. The director decides whether t
 | `offer_hook()` / `write_hook(subject)` | Moment feels earned / caller asked | Tier allowed; story has ≥ 2 concrete details; guard OK |
 | `replay(query)` | "Sing that song again" | Fuzzy match in memory; disambiguate if needed |
 | `request_track(hook_id)` | "Make the full version" | `BUDGET_PROFILE=paid`, caps not exceeded |
-| `set_vibe(level)` | Caller signals or asks | Allowed transitions only; minor lock |
+| `set_vibe(level)` | Caller signals or asks | Friendly styles only. A recognized under-18 disclosure ends the call. |
 | `end_call()` | Goodbye detected | Win condition met, or caller insists |
 
 ## T2 produced track (paid profile)

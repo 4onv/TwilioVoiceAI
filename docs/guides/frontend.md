@@ -2,7 +2,21 @@
 
 Use `/state` to show what Levi is doing. Twilio owns `/ws` for the phone conversation. The current feed is read-only and covers **all connected calls**. It cannot start a call, send a prompt or identify which browser belongs to a caller.
 
-## Try it without credentials
+## Run The Booth locally
+
+With Node 22 or later, open a terminal at the repository root. Stop any handbook preview using port 5173.
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [The Booth](http://127.0.0.1:5173). In **Demo**, choose **Remembered Follow-Up** and press **Run scenario**. Watch for a hangup and a second call in Follow Up. The scenario replays synthetic states. Use [the simulator](../getting-started/try-it.md) to check actual dialogue and memory.
+
+**Live** mode subscribes to the Python gateway through a local Node service. Follow the [dashboard setup](https://github.com/4onv/TwilioVoiceAI/blob/codex/levi-backend/frontend/README.md) to configure the private token. Live refers to the event feed. A synthetic call can also drive that feed.
+
+## Try the Python reader without credentials
 
 ```sh
 uv sync --locked
@@ -37,13 +51,13 @@ Use each snapshot to replace the entire map. A new `agent.state` message updates
 | `listening` | Stop speech animation and return to idle | Showing an interrupted sentence as complete |
 | `disconnected` | Pause and display “Reconnecting” | Removing the call immediately |
 | `resumed` | Keep the same card and wait for the next state | Replaying the greeting |
-| `ended` | Remove the card and clear timers | Retaining stale caller state |
+| `ended` | Move to Recent and clear timers. Show Signed off, Hangup, Timed out or Relay error when available. | Inferring a reason when the field is missing |
 
 A relay reconnect has a 12-second window. A dashboard disconnect is separate and can affect every visible call. The gateway drops the oldest queued update when 32 are waiting. Reconnect to refresh stale state. A client that sends application messages is closed with `1008`.
 
 ## Before exposing anything to a browser
 
-The repository currently supplies the gateway and a trusted reader. A browser-facing service still needs to authenticate the viewer and bind that viewer to an authorized call. Keep the shared bearer token, raw snapshot and other callers’ IDs on the server. Never select the first active call or trust a browser-supplied ID as proof of ownership.
+The Booth is a private, loopback-only operator view. It can show every connected call. A public browser service still needs to authenticate the viewer and bind that viewer to an authorized call. Keep the shared bearer token, raw snapshot and other callers’ IDs on the server. Never select the first active call or trust a browser-supplied ID as proof of ownership.
 
 Once the server has an authorized binding, forward only the selected scene and state. Test with two simultaneous calls. Ending one must leave the other view untouched. Until that binding exists, use the example only for a private operator display.
 

@@ -113,12 +113,27 @@ export function formatCallAlias(id: string): string {
 
 const CallIdSchema = z.string().trim().min(1).max(64);
 const IsoTimestampSchema = z.string().datetime({ offset: true });
+const EndReasonSchema = z.enum(["signoff", "hangup", "expired", "relay_error"]);
+const reasonLabels: Record<z.infer<typeof EndReasonSchema>, string> = {
+  signoff: "Signed off",
+  hangup: "Hangup",
+  expired: "Timed out",
+  relay_error: "Relay error",
+};
+
+export function callStatus(call: CallRecord): string {
+  return call.state === "ended" && call.reason
+    ? reasonLabels[call.reason]
+    : STATE_LABELS[call.state];
+}
 
 export const UpstreamAgentStateSchema = z.object({
   type: z.literal("agent.state"),
   id: CallIdSchema,
   scene: SceneSchema,
   state: AgentStateSchema,
+  // Keep legacy events usable and discard unrecognized provider text.
+  reason: EndReasonSchema.optional().catch(undefined),
 });
 export type UpstreamAgentState = z.infer<typeof UpstreamAgentStateSchema>;
 
@@ -143,6 +158,7 @@ export const CallRecordSchema = z.object({
   id: CallIdSchema,
   scene: SceneSchema,
   state: AgentStateSchema,
+  reason: EndReasonSchema.optional(),
   receivedAt: IsoTimestampSchema,
 });
 export type CallRecord = z.infer<typeof CallRecordSchema>;
@@ -160,12 +176,8 @@ export const SnapshotEventSchema = z.object({
 });
 export type SnapshotEvent = z.infer<typeof SnapshotEventSchema>;
 
-export const AgentStateEventSchema = z.object({
+export const AgentStateEventSchema = CallRecordSchema.extend({
   type: z.literal("agent.state"),
-  id: CallIdSchema,
-  scene: SceneSchema,
-  state: AgentStateSchema,
-  receivedAt: IsoTimestampSchema,
 });
 export type AgentStateEvent = z.infer<typeof AgentStateEventSchema>;
 

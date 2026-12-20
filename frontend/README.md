@@ -68,6 +68,10 @@ Open **http://127.0.0.1:5173** in your browser:
 
 ## 3. Configuration Reference (`frontend/.env`)
 
+Both the source and compiled server read this file. Shell settings take precedence. Restart the server after editing the file.
+
+The studio monitor, recent calls and timeline show **Signed off**, **Hangup**, **Timed out** or **Relay error** for an ended call. Older feeds and unknown reasons show **Call ended**. Run *Remembered Follow-Up* to see a hangup followed by a sign-off.
+
 Read by `@levi/server` only. Unknown `BOOTH_MODE` values are rejected at startup.
 
 | Variable | Default | Description |

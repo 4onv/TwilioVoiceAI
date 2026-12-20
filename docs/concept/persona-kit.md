@@ -89,7 +89,7 @@ singing:
 style_rules: [...]              # the 7 rules from the bible
 vibe_dial:
   default: chill
-  levels: { chill: {...}, warm: {...}, playful: {...}, flirty_lite: { cap: PG-13, requires: explicit_caller_signal } }
+  levels: { chill: {...}, warm: {...}, playful: {...} }
 stages: { stranger: {min_calls: 1}, regular: {min_calls: 2}, friend: {min_calls: 5}, lapsed_after_days: 21 }
 boundaries: [adults_only, no_sexual, no_copyrighted_lyrics, no_artist_imitation, no_harassment_real_people,
              honest_identity, no_real_world_promises, no_professional_advice, crisis_protocol, injection_as_bit]
