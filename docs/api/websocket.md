@@ -112,6 +112,7 @@ The first message lists the calls that have connected. Updates follow, one at a 
 
 | `state` | Meaning |
 |---|---|
+| `admitted` | The signed `/voice` request was accepted. This is the initial internal state; unopened calls are excluded from `/state` snapshots and it is not normally published explicitly. |
 | `thinking` | Levi is preparing a reply |
 | `sent` | The reply was handed to Twilio. It may still be playing. |
 | `speaking` | The relay reported agent playback started |
@@ -123,5 +124,55 @@ The first message lists the calls that have connected. Updates follow, one at a 
 - The feed is one-way. Sending anything closes the socket with `1008`.
 - A slow client loses its oldest updates after 32 are waiting. Reconnect for a new snapshot.
 - The feed never includes phone numbers, transcripts, tickets or Twilio IDs.
+
+### Call state lifecycle
+
+`Call.state` starts in `admitted` when `POST /voice` accepts a call (excluded from `/state`
+snapshots until `/ws` `setup` opens the call), then moves through the primary lifecycle paths
+below until `discard()` publishes `ended` (the diagram summarizes the main paths rather than
+every possible async event interleaving):
+
+```mermaid
+stateDiagram-v2
+  [*] --> admitted: POST /voice
+  admitted --> thinking: /ws setup opens call
+  admitted --> ended: 30 s timeout (expired) or /voice/after (hangup)
+
+  thinking --> sent: text sent to relay
+  thinking --> listening: interrupt
+  sent --> speaking: agentSpeaking=true
+  sent --> listening: interrupt
+  sent --> thinking: final prompt, dtmf 0, first error or timer
+  speaking --> listening: agentSpeaking=false or interrupt
+  speaking --> thinking: final prompt, dtmf 0, first error or hard limit
+  listening --> thinking: final prompt, dtmf 0, first error or timer
+
+  thinking --> disconnected: /ws drops
+  sent --> disconnected: /ws drops
+  speaking --> disconnected: /ws drops
+  listening --> disconnected: /ws drops
+  disconnected --> resumed: reconnect within 12 s
+  resumed --> thinking: recovery, sign-off or next prompt
+  resumed --> disconnected: /ws drops again
+
+  listening --> ended: sign-off playback completed (signoff)
+  sent --> ended: 6 s sign-off timeout (signoff)
+  speaking --> ended: 6 s sign-off timeout (signoff)
+  disconnected --> ended: 12 s timeout (expired) or /voice/after (hangup)
+  ended --> [*]
+
+  note right of ended
+    Any active state can also move to ended on:
+    POST /voice/after (hangup) or
+    a 2nd consecutive error (relay_error).
+  end note
+```
+
+| `ended` `reason` | When it is emitted |
+|---|---|
+| `signoff` | Levi finishes the sign-off reply and sends `end` to Twilio |
+| `hangup` | Twilio sends the signed `POST /voice/after` callback while the call is still tracked |
+| `expired` | `expire()` drops an unopened admitted call after 30 s or a `disconnected` call after 12 s |
+| `relay_error` | A second relay error occurs on the same connection before a new final caller prompt (`last=true`) is processed |
 
 See the [frontend contract](../architecture.md#frontend-contract) and the [runnable dashboard reader](../guides/frontend.md) for how to use the feed safely.
