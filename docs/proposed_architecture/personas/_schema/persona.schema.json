@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Persona spine (persona.yaml)",
+  "type": "object",
+  "required": ["schema_version", "id", "display_name", "identity", "voice", "singing", "style_rules", "vibe_dial", "stages", "boundaries", "music"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+    "display_name": {"type": "string", "minLength": 1},
+    "identity": {
+      "type": "object",
+      "required": ["kind", "home", "accent", "one_liner", "self_description_when_asked"],
+      "properties": {"kind": {"enum": ["virtual_artist"]}}
+    },
+    "voice": {
+      "type": "object",
+      "required": ["tts_provider", "tts_voice_env", "audio_tag_palette", "max_tags_per_turn"],
+      "properties": {
+        "audio_tag_palette": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "max_tags_per_turn": {"type": "integer", "minimum": 0, "maximum": 3}
+      }
+    },
+    "singing": {"type": "object", "required": ["descriptors"]},
+    "style_rules": {"type": "array", "items": {"type": "string"}, "minItems": 3},
+    "signature_moves": {"type": "array", "items": {"type": "object", "required": ["id", "example"]}},
+    "vibe_dial": {
+      "type": "object",
+      "required": ["default", "levels"],
+      "properties": {
+        "default": {"const": "chill"},
+        "levels": {
+          "type": "object",
+          "required": ["chill", "warm", "playful", "flirty_lite"],
+          "properties": {
+            "flirty_lite": {
+              "type": "object",
+              "required": ["requires", "blocked_if", "cap"],
+              "properties": {
+                "requires": {"const": "explicit_caller_signal"},
+                "cap": {"const": "PG-13"},
+                "blocked_if": {"type": "array", "contains": {"const": "minor_lock"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "stages": {"type": "object", "required": ["stranger", "regular", "friend", "lapsed_after_days"]},
+    "boundaries": {
+      "type": "array",
+      "items": {"enum": ["adults_only", "no_sexual", "no_copyrighted_lyrics", "no_artist_imitation", "no_harassment_real_people", "honest_identity", "no_real_world_promises", "no_professional_advice", "crisis_protocol", "injection_as_bit"]},
+      "allOf": [
+        {"contains": {"const": "adults_only"}}, {"contains": {"const": "no_sexual"}},
+        {"contains": {"const": "no_copyrighted_lyrics"}}, {"contains": {"const": "honest_identity"}},
+        {"contains": {"const": "crisis_protocol"}}, {"contains": {"const": "injection_as_bit"}}
+      ]
+    },
+    "music": {
+      "type": "object",
+      "required": ["default_genre", "genres", "tiers_enabled"],
+      "properties": {
+        "tiers_enabled": {
+          "type": "object",
+          "properties": {
+            "fragment": {"type": "boolean"},
+            "hook": {"type": "boolean"},
+            "track": {"enum": [false, "budget_profile_paid_only"]}
+          }
+        }
+      }
+    }
+  }
+}

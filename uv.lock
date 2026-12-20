@@ -741,6 +741,7 @@ dependencies = [
     { name = "pyyaml" },
     { name = "twilio" },
     { name = "uvicorn", extra = ["standard"] },
+    { name = "websockets" },
 ]
 
 [package.dev-dependencies]
@@ -748,7 +749,6 @@ dev = [
     { name = "httpx2" },
     { name = "pytest" },
     { name = "ruff" },
-    { name = "websockets" },
 ]
 
 [package.metadata]
@@ -759,6 +759,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6,<7" },
     { name = "twilio", specifier = ">=9,<11" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34,<1" },
+    { name = "websockets", specifier = ">=15,<18" },
 ]
 
 [package.metadata.requires-dev]
@@ -766,7 +767,6 @@ dev = [
     { name = "httpx2", specifier = ">=2.18.1" },
     { name = "pytest", specifier = ">=8,<10" },
     { name = "ruff", specifier = ">=0.11,<1" },
-    { name = "websockets", specifier = ">=15,<18" },
 ]
 
 [[package]]

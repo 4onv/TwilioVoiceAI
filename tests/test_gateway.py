@@ -27,6 +27,8 @@ def admit(client, sid, number="+12025550111"):
     xml = ET.fromstring(post(client, sid, number).text)
     cr = xml.find("Connect/ConversationRelay")
     assert cr.get("applicationReconnect") == "true"
+    assert cr.get("reportInputDuringAgentSpeech") == "any"
+    assert cr.get("events") == "speaker-events"
     return {
         "type": "setup",
         "callSid": sid,
@@ -152,3 +154,41 @@ def test_anonymous(client):
     assert client.app.state.director.memory.db.execute(
         "select count(*) from profiles"
     ).fetchone() == (0,)
+
+
+def test_relay_error_clears_consent_and_repeated_failure_ends(client):
+    with connect(client) as ws:
+        ws.send_json(admit(client, "CA-retry"))
+        line(ws)
+        assert "save" in line(ws, "My audition is tomorrow.")
+        ws.send_json({"type": "error", "description": "provider failure"})
+        assert "again" in line(ws)
+        assert "next time" not in line(ws, "yes")
+        ws.send_json({"type": "error"})
+        line(ws)
+        ws.send_json({"type": "error"})
+        assert ws.receive_json()["type"] == "end"
+    assert client.app.state.director.memory.db.execute(
+        "SELECT count(*) FROM profiles"
+    ).fetchone() == (0,)
+
+
+def test_dtmf_and_playback(client):
+    setup = admit(client, "CA-keypad")
+    with connect(client) as ws:
+        ws.send_json(setup)
+        line(ws)
+        ws.send_json({"type": "dtmf", "digit": "0"})
+        assert "signing off" in line(ws)
+        for value in (True, False):
+            ws.send_json({"type": "info", "name": "agentSpeaking", "value": value})
+        assert ws.receive_json()["type"] == "end"
+
+
+def test_daily_limit_and_callback_cleanup(client):
+    for i in range(6):
+        sid = f"CA-daily-{i}"
+        admit(client, sid)
+        assert post(client, sid, path="/voice/after").is_success
+    assert "Reject" in post(client, "CA-seven").text
+    admit(client, "CA-other", "+12025550177")

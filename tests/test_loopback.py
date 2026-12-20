@@ -11,6 +11,7 @@ from twilio.request_validator import RequestValidator
 from websockets.asyncio.client import connect
 
 from levi.config import Settings
+from levi.preflight import relay_check
 from levi.server import create_app
 
 
@@ -40,7 +41,7 @@ async def exercise(db):
         task = asyncio.create_task(server.serve(sockets=[sock]))
         try:
             async with (
-                asyncio.timeout(10),
+                asyncio.timeout(25),
                 httpx.AsyncClient(base_url="http://" + host, trust_env=False) as client,
             ):
                 while not server.started:
@@ -48,6 +49,8 @@ async def exercise(db):
                         await task
                         raise RuntimeError("Server failed to start")
                     await asyncio.sleep(0.01)
+
+                await relay_check(cfg, client, "ws://" + host + "/ws")
 
                 async def post(path, sid):
                     form = {"From": "+12025550155", "CallSid": sid}

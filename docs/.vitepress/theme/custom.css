@@ -1,0 +1,86 @@
+/* Key/value tables have no header text; hide the blank row. */
+.vp-doc thead:not(:has(th:not(:empty))) {
+  display: none;
+}
+
+/* Mermaid sizes its boxes before .vp-doc paragraph styles apply; undo those
+   styles so multi-line labels are not clipped. */
+.vp-doc .mermaid foreignObject p {
+  margin: 0;
+  line-height: inherit;
+}
+
+/* Full-screen diagrams (diagram.ts). */
+.diagram {
+  position: relative;
+  margin: 16px 0;
+  padding-top: 32px;
+}
+.diagram-open {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--vp-c-text-2);
+  font-size: 18px;
+  line-height: 1;
+}
+.diagram-open:hover {
+  color: var(--vp-c-brand-1);
+  background-color: var(--vp-c-bg-soft);
+}
+.diagram-dialog {
+  width: 96vw;
+  max-width: none;
+  height: 94vh;
+  max-height: none;
+  margin: auto;
+  padding: 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  color: var(--vp-c-text-1);
+  background-color: var(--vp-c-bg);
+}
+.diagram-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.diagram-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+.diagram-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.diagram-bar button {
+  padding: 4px 12px;
+  border-radius: 6px;
+  background-color: var(--vp-c-bg-soft);
+}
+.diagram-canvas {
+  flex: 1;
+  min-height: 0;
+  margin-top: 8px;
+  overflow: auto;
+}
+.diagram-canvas svg {
+  display: block;
+  margin: 0 auto;
+}
+
+/* Checklists: the checkbox replaces the bullet. */
+.vp-doc li:has(> input[type="checkbox"]) {
+  list-style: none;
+}
+
+.vp-doc div[class*="language-"] > .lang {
+  color: var(--vp-c-text-2);
+}
+
+/* Keep the search label identical for voice control and visible text. */
+.VPNav .DocSearch-Button .DocSearch-Button-Keys {
+  display: none;
+}

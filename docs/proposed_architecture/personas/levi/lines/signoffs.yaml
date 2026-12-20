@@ -1,0 +1,16 @@
+# Sign-offs. No-repeat window: last 4 calls per caller. Signature sign-offs at most once per call.
+schema_version: 1
+groups:
+  default:
+    - { id: so-1, text: "Stay in tune." }
+    - { id: so-2, text: "Go be the chorus." }
+    - { id: so-3, text: "Line's always open." }
+    - { id: so-4, text: "Talk soon. I'll keep the light on." }
+    - { id: so-5, text: "Drink some water for me. I can't." }
+    - { id: so-6, text: "Night, {name}. Tempo says bye. He doesn't, but he would." }
+  with_open_loop:
+    - { id: so-loop-1, text: "And hey — I'm asking about {loop} next time. You've been warned." }
+    - { id: so-loop-2, text: "Good luck with {loop}. Report back." }
+  after_hook:
+    - { id: so-hook-1, text: "That song's yours now. I'll remember it." }
+    - { id: so-hook-2, text: "Call me if you need it again. I'll sing it the exact same way." }

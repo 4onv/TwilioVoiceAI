@@ -3,6 +3,7 @@
 import asyncio
 import hmac
 import json
+import logging
 import re
 import secrets
 import time
@@ -21,6 +22,8 @@ from .config import Settings
 from .director import Director, Reply, Session, load_kit
 from .memory import Memory, caller_key
 from .voice import Gemini, phrase
+
+log = logging.getLogger("uvicorn.error")
 
 
 @dataclass
@@ -95,7 +98,10 @@ def create_app(config=None, provider=None):
         return {"status": "ok", "voice_enabled": not cfg.kill_switch, "profile": cfg.llm_profile}
 
     async def verified(req):
-        fields = dict(parse_qsl((await req.body()).decode(), keep_blank_values=True))
+        try:
+            fields = dict(parse_qsl((await req.body()).decode(), keep_blank_values=True))
+        except UnicodeError as exc:
+            raise HTTPException(400) from exc
         signature = req.headers.get("x-twilio-signature", "")
         if (
             not cfg.twilio_auth_token
@@ -133,9 +139,12 @@ def create_app(config=None, provider=None):
         if not call:
             counts[key] += 1
             call = calls[sid] = Call(Session(key, persistent=known))
+            asyncio.get_running_loop().call_later(30.1, expire)
         attrs = {
             "url": relay,
             "interruptible": "any",
+            "reportInputDuringAgentSpeech": "any",
+            "events": "speaker-events",
             "dtmfDetection": "true",
             "applicationReconnect": "true",
         }
@@ -216,12 +225,19 @@ def create_app(config=None, provider=None):
         s = call.session
         director = app.state.director
         task = None
+        speech_started = False
+        playback_done = asyncio.Event()
+        error_replied = False
 
         async def speak(plan):
+            nonlocal speech_started
+            started = time.monotonic()
             publish(call, "thinking")
             output = await phrase(director.kit, s, plan, app.state.model)
             if calls.get(sid) is not call:
                 return
+            speech_started = False
+            playback_done.clear()
             # Keep whitespace between clauses for ConversationRelay.
             parts = re.split(r"(?<=[.!?])(?= )", output.text)
             for index, part in enumerate(parts):
@@ -236,9 +252,20 @@ def create_app(config=None, provider=None):
             s.remember("model", output.text)
             s.last = time.monotonic()
             publish(call, "sent")
+            log.info(
+                "Levi %s scene=%s source=%s first_model_ms=%s dispatch_ms=%d",
+                s.id,
+                s.scene,
+                output.source,
+                output.first_ms,
+                round((s.last - started) * 1000),
+            )
             if plan.end:
-                # Give the short sign-off time to play before ending the relay.
-                await asyncio.sleep(4)
+                # A missing playback notification must never strand an open phone call.
+                with suppress(TimeoutError):
+                    await asyncio.wait_for(playback_done.wait(), 6)
+                if calls.get(sid) is not call:
+                    return
                 await ws.send_json(
                     {"type": "end", "handoffData": json.dumps({"reason": "signoff"})}
                 )
@@ -253,6 +280,7 @@ def create_app(config=None, provider=None):
         try:
             if call.opened:
                 s.last = time.monotonic()
+                s.pending = False
                 publish(call, "resumed")
                 if s.scene == "END":
                     task = asyncio.create_task(speak(director.finish(s)))
@@ -270,20 +298,34 @@ def create_app(config=None, provider=None):
                     msg = await asyncio.wait_for(ws.receive_json(), 1)
                 except TimeoutError:
                     msg = {}
-                if s.scene == "END":
-                    continue
                 kind = msg.get("type")
                 now = time.monotonic()
+                if kind == "info" and msg.get("name") in ("agentSpeaking", "clientSpeaking"):
+                    value = str(msg.get("value", "")).lower()
+                    if value in ("true", "false"):
+                        s.last = now
+                        if msg["name"] == "agentSpeaking":
+                            if value == "true":
+                                speech_started = True
+                                publish(call, "speaking")
+                            elif speech_started:
+                                speech_started = False
+                                playback_done.set()
+                                publish(call, "listening")
+                if s.scene == "END":
+                    continue
                 if now - s.started >= cfg.call_hard_cap_seconds:
                     await cancel()
                     task = asyncio.create_task(speak(director.finish(s)))
                 elif kind == "interrupt":
                     await cancel()
                     task = None
+                    speech_started = False
                     s.interrupt(str(msg.get("utteranceUntilInterrupt", "")))
                     publish(call, "listening")
                 elif kind == "prompt" and msg.get("last") is True:
                     await cancel()
+                    error_replied = False
                     text = msg.get("voicePrompt", "")
                     if not isinstance(text, str):
                         raise ValueError("prompt")
@@ -296,6 +338,15 @@ def create_app(config=None, provider=None):
                     task = asyncio.create_task(speak(director.finish(s)))
                 elif kind == "error":
                     await cancel()
+                    s.pending = False
+                    if error_replied:
+                        # Avoid an endless loop if the provider rejects recovery text too.
+                        await ws.send_json(
+                            {"type": "end", "handoffData": json.dumps({"reason": "relay_error"})}
+                        )
+                        discard(sid)
+                        break
+                    error_replied = True
                     task = asyncio.create_task(speak(Reply(director.kit.recovery)))
                 elif not task and (
                     plan := director.on_tick(
@@ -308,11 +359,11 @@ def create_app(config=None, provider=None):
         except (ValueError, AttributeError, KeyError):
             await ws.close(code=1008)
         finally:
-            await cancel()
             call.active = False
             call.expires = time.monotonic() + 12
             if sid in calls:
                 publish(call, "disconnected")
                 asyncio.get_running_loop().call_later(12.1, expire)
+            await cancel()
 
     return app
