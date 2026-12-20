@@ -26,6 +26,14 @@ import {
 } from "../fixtures.js";
 
 describe("@levi/shared protocol & fixtures", () => {
+  it("accepts known end reasons and omits unexpected text", () => {
+    for (const reason of ["signoff", "expired", "hangup", "relay_error", "arbitrary text"]) {
+      const parsed = UpstreamMessageSchema.parse({ ...ENDED_DELTA_EVENT, reason });
+      expect(parsed.type === "agent.state" && parsed.reason)
+        .toBe(reason === "arbitrary text" ? undefined : reason);
+    }
+  });
+
   it("defines labels for every agent state and matches backend enums", () => {
     expect(SCENES).toEqual(["OPEN", "CHECK_IN", "FOLLOW_UP", "HANG", "WIND_DOWN", "END"]);
     expect(AGENT_STATES).toEqual([

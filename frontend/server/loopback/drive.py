@@ -349,10 +349,12 @@ async def run_loopback() -> None:
                     await signed_post("/voice/after", "CA-loopback-1", CALLER_A)
                     await wait_for(
                         lambda: any(
-                            e.get("type") == "agent.state" and e.get("state") == "ended"
+                            e.get("type") == "agent.state"
+                            and e.get("state") == "ended"
+                            and e.get("reason") == "signoff"
                             for e in sse_events
                         ),
-                        label="ended event after Call 1",
+                        label="ended event with signoff reason after Call 1",
                     )
                     call1_ids = {
                         e["id"]

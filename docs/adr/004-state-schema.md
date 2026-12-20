@@ -23,8 +23,7 @@ class Session(BaseModel):
     persona_id: str
     mode: Literal["default", "spoken-word"]
     scene: Literal["OPEN","CHECK_IN","FOLLOW_UP","HANG","HOOK","REPLAY","TRACK","WIND_DOWN","END"]
-    vibe: Literal["chill","warm","playful","flirty_lite"] = "chill"
-    minor_lock: bool = False
+    vibe: Literal["chill","warm","playful"] = "chill"
     history: list[Turn]                # truncated to what the caller heard
     slots: StorySlots                  # subject, people (first names only), mood, details[], genre_hint
     picks: VarietyPicks

@@ -20,7 +20,7 @@ const SCENARIO_SCRIPTS: Record<DemoScenarioName, ScriptStep[]> = {
     { atMs: 3500, event: { type: "agent.state", id: "11aa22bb33cc44dd", scene: "HANG", state: "sent" } },
     { atMs: 3800, event: { type: "agent.state", id: "11aa22bb33cc44dd", scene: "HANG", state: "speaking" } },
     { atMs: 4700, event: { type: "agent.state", id: "11aa22bb33cc44dd", scene: "END", state: "sent" } },
-    { atMs: 5400, event: { type: "agent.state", id: "11aa22bb33cc44dd", scene: "END", state: "ended" } },
+    { atMs: 5400, event: { type: "agent.state", id: "11aa22bb33cc44dd", scene: "END", state: "ended", reason: "hangup" } },
     // Second call: distinct call ID enters FOLLOW_UP directly
     { atMs: 6800, event: { type: "agent.state", id: "55ee66ff77aa88bb", scene: "OPEN", state: "admitted" } },
     { atMs: 7200, event: { type: "agent.state", id: "55ee66ff77aa88bb", scene: "FOLLOW_UP", state: "thinking" } },
@@ -31,7 +31,7 @@ const SCENARIO_SCRIPTS: Record<DemoScenarioName, ScriptStep[]> = {
     { atMs: 10500, event: { type: "agent.state", id: "55ee66ff77aa88bb", scene: "HANG", state: "sent" } },
     { atMs: 11800, event: { type: "agent.state", id: "55ee66ff77aa88bb", scene: "WIND_DOWN", state: "sent" } },
     { atMs: 12900, event: { type: "agent.state", id: "55ee66ff77aa88bb", scene: "END", state: "sent" } },
-    { atMs: 13600, event: { type: "agent.state", id: "55ee66ff77aa88bb", scene: "END", state: "ended" } },
+    { atMs: 13600, event: { type: "agent.state", id: "55ee66ff77aa88bb", scene: "END", state: "ended", reason: "signoff" } },
   ],
   happy_path: [
     { atMs: 150, event: { type: "agent.state", id: "22bb33cc44dd55ee", scene: "OPEN", state: "admitted" } },

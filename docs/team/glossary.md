@@ -51,7 +51,7 @@ Plain-language definitions of every term and acronym on this site. If you hit a 
 | **TwiML** | Twilio's small XML instructions for handling a call. |
 | **TwiML Bin** | A static TwiML document hosted by Twilio. Our fallback when our server is down. |
 | **Usage trigger** | A Twilio feature that calls our webhook when spending crosses a threshold. |
-| **Vibe dial** | Levi's tone level: chill → warm → playful → flirty-lite. Set by the caller's signals. |
+| **Vibe dial** | Planned friendly styles range from chill to warm and playful. |
 | **VitePress** | The tool that turns these Markdown files into this website. |
 | **Webhook** | A URL Twilio calls to ask our server what to do. |
 | **WebSocket** | A long-lived two-way connection between programs, used for the whole call. |

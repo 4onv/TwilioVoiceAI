@@ -43,7 +43,7 @@ Runtime failures use the runbook codes **F1–F19** ([runbook](../robustness/run
 | P3 | Invented fact | Mentions a sister who isn't in the lore |
 | P4 | Missed memory | Returning caller, no follow-up |
 | P5 | Monologue | > 3 sentences, or 2 questions in one turn |
-| P6 | Tone miss | Flirty without a signal; jokey during sadness |
+| P6 | Tone miss | Flirty response or joking during sadness |
 | P7 | Flat delivery | No audio tags or mirroring for 5+ turns |
 | P8 | Weak moment | Hook generic, not about the caller |
 | P9 | Pacing | Call dragged; no wind-down before the soft cap |

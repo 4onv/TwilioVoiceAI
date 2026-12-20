@@ -1,18 +1,20 @@
 # Levi — The Late-Night Line
 
-Levi is a virtual pop singer on a phone line. Tell him about tomorrow’s audition and give him permission to remember it. When you call back, he asks how it went. Music generation and song replay are planned.
+Levi is a virtual pop singer who asks an adult caller for permission to remember an upcoming event. Call back after the audition and he asks how it went.
+
+**[Watch the demo](getting-started/try-it.md#watch-the-demo)** · [Try it in five minutes](getting-started/try-it.md) · [Built today vs target](api/index.md#built-today-vs-target)
+
+![The current call path from Twilio to the gateway, director and opt-in memory](./architecture.svg)
 
 **Testing the shared number?** Follow the [first phone call checklist](getting-started/first-call.md) for setup, checks, live testing and cleanup.
 
 **Working on the prototype?** Start with [backend development](guides/backend.md) or [frontend integration](guides/frontend.md). Review [test coverage](guides/testing.md), [deployment and rollback](guides/deployment.md) and [performance results](guides/performance.md) before a live demo.
 
-This site is the team's **single shared picture** of what we're building, why each part exists, and what to do when something breaks. It is not paperwork written after the fact. If two of us disagree about how something works, the docs decide. If the docs are wrong, we fix the docs first (see [Decision protocol](team/decision-protocol.md)).
-
 !!! newhere "New here? Read in this order"
-    1. [Core proposition](concept/proposition.md): what Levi is and why anyone calls back (10 min).
-    2. [Run it locally](getting-started/local-dev.md): talk to Levi in text in a few minutes, then place a real call (30 min).
-    3. [Four lanes](team/lanes.md): find your lane and its contracts.
-    4. [Glossary](team/glossary.md): keep it open in a tab. Project terms and acronyms are defined there.
+    1. [Try the simulator](getting-started/try-it.md) and test what happens when you say no.
+    2. [Trace a call](architecture.md) from the first greeting through redial.
+    3. [Open The Booth](guides/frontend.md) to watch interruptions and reconnects.
+    4. [Find your team role](team/lanes.md) and look up terms in the [glossary](team/glossary.md).
 
 !!! newhere "Reading the diagrams"
     Every diagram has a **full-screen button** (⛶, top right). In full screen, **Zoom in** enlarges the diagram, scrolling moves around it, and **Esc** closes it.
@@ -40,7 +42,9 @@ The judges score five criteria, [equally weighted](https://twilio.devpost.com/ru
 3. **Fast recovery.** Every failure comes back to a working conversation within seconds, *in Levi's voice*. A stack trace is never what the caller hears.
 4. **Feedback-driven modeling.** Prompts, lines, and state transitions change only when recorded calls show they should ([Feedback loop](feedback/loop.md)).
 
-## The 60-second tour
+## Planned architecture
+
+The diagram below includes future work. Music generation, song replay and a public browser call page are still planned.
 
 ```mermaid
 flowchart LR

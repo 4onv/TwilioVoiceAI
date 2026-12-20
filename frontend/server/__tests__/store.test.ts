@@ -3,10 +3,27 @@ import {
   MAX_RECENT_ENDED,
   MAX_TIMELINE_ENTRIES,
 } from "@levi/shared/protocol";
-import { parseConfig, validateUpstreamWsUrl } from "../config.js";
+import { envPath, parseConfig, validateUpstreamWsUrl } from "../config.js";
+import path from "node:path";
 import { BoothStore } from "../store.js";
 
 describe("BoothStore", () => {
+  it("reads the same frontend environment in source and compiled builds", () => {
+    for (const dir of ["frontend/server", "frontend/server/dist"]) {
+      expect(envPath(dir)).toBe(path.resolve("frontend/.env"));
+    }
+  });
+
+  it("keeps the end reason in deltas, history and reconnect snapshots", () => {
+    const store = new BoothStore("live");
+    const event = { type: "agent.state", id: "test", scene: "END", reason: "expired" } as const;
+    expect(store.applyAgentState({ ...event, state: "sent" })).not.toHaveProperty("reason");
+    expect(store.applyAgentState({ ...event, state: "ended" }).reason).toBe("expired");
+    const snapshot = store.applyUpstreamSnapshot([]);
+    expect(snapshot.recentEnded[0]?.reason).toBe("expired");
+    expect(snapshot.timeline.at(-1)?.reason).toBe("expired");
+  });
+
   it("replaces active calls on upstream snapshot without inferring ended events or duplicating timeline", () => {
     const store = new BoothStore("live");
     store.applyAgentState(

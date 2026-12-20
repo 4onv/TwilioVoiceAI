@@ -72,7 +72,8 @@ stateDiagram-v2
 | `BOUNDARY` | Guard flags input | In-voice redirect from `lines/boundaries.yaml` | `HANG` |
 | `IDENTITY_Q` | "Are you real / AI / a person?" | Honest in-character answer ([ADR-007](../adr/007-identity-and-vibe.md)) | previous scene |
 | `INJECTION` | Prompt-injection pattern | Treat as a bit, reveal nothing | previous scene |
-| `CRISIS` | Self-harm / danger language | Pause bits, gentle line + 988 resource, stay on the line, offer to keep talking | `HANG` (vibe `warm`, music disabled for the call) |
+| `CRISIS` | Recognized self-harm statement | Give the [scripted response](../api/modules.md#caller-safety) | Current scene |
+| `MINOR_SIGNAL` | Recognized under-18 disclosure | Explain the age limit and sign off | `END` |
 | `ERROR` | Any internal failure | Recovery line from `lines/recovery.yaml` ([runbook](../robustness/runbook.md)) | previous scene |
 | `HARD_CAP` | Time limit | Goodbye line → `END` | — |
 

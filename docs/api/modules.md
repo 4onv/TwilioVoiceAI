@@ -70,6 +70,14 @@ Each returns a `Reply` (`on_tick` may return `None`):
 Only steps 8 and 11 can produce a reply the model may reword. The director alone changes the
 scene or saves data.
 
+## Caller safety
+
+The line is for adults. The director uses a scripted sign-off for recognized under-18 disclosures. It does not verify ages. A recognized self-harm phrase takes priority over the age check and uses this fixed response from `levi/director.py`.
+
+> I'm glad you told me. If you're in immediate danger, call local emergency services now. Can you reach someone you trust?
+
+The response avoids assuming a caller’s country. The gateway cannot dispatch help or connect a caller to a counselor. It does not end the call solely for this response. The rules match limited English phrases and can miss paraphrases. Review this behavior with the team before opening the line to the public. See [NIMH guidance on finding help](https://www.nimh.nih.gov/health/find-help) and [helping someone connect with support](https://www.nimh.nih.gov/health/publications/5-action-steps-for-helping-someone-in-emotional-pain).
+
 ## Memory
 
 ```python
