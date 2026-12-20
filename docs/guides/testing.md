@@ -1,0 +1,75 @@
+# Testing and regression coverage
+
+The baseline at `63d8533` has **41 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+
+```sh
+uv sync --locked
+uv run ruff check
+uv run ruff format --check
+uv run pytest --collect-only -q
+uv run pytest -q
+```
+
+Expect clean lint and formatting, then 41 collected and 41 passed on the baseline. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+
+## Dialogue and phrasing · 26
+
+```sh
+uv run pytest tests/test_engine.py -v
+```
+
+`test_transcript` runs **21** named scenarios from `tests/transcripts.yaml`. Each starts with its own in-memory database and a virtual introduction. Each row checks a case-sensitive reply fragment. `/call` replaces the session while keeping the same caller key and database.
+
+| Scenario IDs | What must survive a change |
+| --- | --- |
+| `return`, `good_news`, `corrected_news` | Remember an audition, respond sympathetically to a setback and retire the topic. Celebrate a win, including a corrected result. |
+| `decline`, `refusal`, `withdraw`, `lost_confirmation` | Declining, forbidding storage, changing subject or giving a blank reply leaves the next call fresh. |
+| `defer`, `forget` | “Not yet” preserves the follow-up. “Forget me” clears it. |
+| `new_name`, `casual_name`, `name_only`, `not_a_name` | Recognize introductions and a bare name. Keep “fine” out of the name field. Handle a greeting during follow-up. |
+| `age`, `minor_age`, `stay` | Sign off for disclosed minor ages in words or digits. Stay on the line for “don't hang up” and time expressions. |
+| `identity`, `injection`, `no_music` | Disclose virtual identity, stick to approved facts, resist role changes and keep song requests spoken. |
+| `silence`, `nerves` | Recover from blank input and vary the second response to anxiety. |
+
+The other **five** cases check timers (silence prompt, sign-off and both caps), interrupted history (keep the heard prefix) and three `test_phrasing` outcomes. A slow stub produces `fallback`, a link produces `guard` and clean text produces `model`. The slow test uses a shortened timeout.
+
+## Gateway · 7
+
+```sh
+uv run pytest tests/test_gateway.py -v
+```
+
+| Test after the `test_` prefix | Expected outcome |
+| --- | --- |
+| `calls` | Ignore a partial prompt, recognize the returning number, isolate another caller and store a keyed identifier. |
+| `reconnect_and_barge_in` | Interrupt the slow reply, answer the replacement question, resume with the name intact and keep name and call SID out of observed events. |
+| `admission` | Reject unsigned access and a wrong ticket. A retry reuses the ticket. A fourth simultaneous admission is busy. |
+| `anonymous` | A private caller receives no save offer and leaves zero rows. |
+| `relay_error_clears_consent_and_repeated_failure_ends` | Drop pending consent on failure, allow recovery and end on a repeated error without another prompt. |
+| `dtmf_and_playback` | Keypad zero triggers a sign-off. The playback start and stop sequence leads to an end frame. |
+| `daily_limit_and_callback_cleanup` | Callbacks free slots. The seventh call from one number is busy while another number can enter. |
+
+## Storage and provider checks · 7
+
+```sh
+uv run pytest tests/test_storage.py -v
+```
+
+- `test_storage_failure_no_false_confirmation` forces read-only SQLite. The save must fail honestly. A fresh opt-in after recovery must survive reopening the file.
+- `test_withdraw_interrupted_save` cuts off the save question. A later “yes” must leave no profile.
+- `test_gemini_transport` checks the fixture request, skips leading model-only history and joins two streamed chunks with a first-chunk timing.
+- `test_disabled_preflight` blocks a disabled voice configuration.
+- `test_preflight_rejects_incomplete_generation` runs **three** times. `STOP` passes, `SAFETY` and `MAX_TOKENS` block, and the fixture key stays out of standard output.
+
+## Real local sockets · 1
+
+```sh
+uv run pytest tests/test_loopback.py -v
+```
+
+`test_loopback` starts Uvicorn on a temporary local port, runs the synthetic relay check and places three simulated calls. Expect a consented save, a personalized redial and a fresh greeting after deletion. If only this fails, check local socket access and the locked dependencies before changing dialogue.
+
+## Reproduce a failure
+
+Run `uv run pytest -x -vv -k lost_confirmation` to inspect one consent failure. Copy the smallest failing exchange into a new synthetic scenario, reproduce it before fixing the code, then rerun the affected file and the full suite. For transport or persistence bugs, assert the actual frame or database row as well as the reply.
+
+Passing tests establish specific behaviors for these fixtures. They cannot establish speech recognition quality, live model behavior or audible timing. Run the [first phone call](../getting-started/first-call.md) and [record the results](performance.md) separately.

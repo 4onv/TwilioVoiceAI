@@ -43,7 +43,7 @@ also send `"connectionType": "reconnect"`.
 | `info` | `name`, `value` | Boolean `agentSpeaking` notifications update playback state. Speaker activity resets the silence timer. |
 
 Other types are ignored. Invalid JSON, or a final `prompt` whose `voicePrompt` is not a
-string, closes the socket with `1008`. Once the sign-off starts, all messages are ignored.
+string, closes the socket with `1008`. During sign-off the server still processes playback notifications but ignores new prompts and interruptions.
 
 ### Messages to Twilio
 
@@ -122,4 +122,4 @@ The first message lists the calls that have connected. Updates follow, one at a 
 - A slow client loses its oldest updates after 32 are waiting. Reconnect for a new snapshot.
 - The feed never includes phone numbers, transcripts, tickets or Twilio IDs.
 
-See the [frontend contract](../architecture.md#frontend-contract) for how to use the feed safely.
+See the [frontend contract](../architecture.md#frontend-contract) and the [runnable dashboard reader](../guides/frontend.md) for how to use the feed safely.

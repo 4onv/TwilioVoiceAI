@@ -23,7 +23,7 @@ The defaults are safe for local work: voice is off and replies are scripted.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `MEMORY_SECRET` | empty | **Secret.** Turns phone numbers into anonymous keys. Changing it disconnects every saved profile from its caller. |
+| `MEMORY_SECRET` | empty | **Secret.** Turns phone numbers into pseudonymous keys. Changing it disconnects every saved profile from its caller. |
 | `DATABASE` | `levi.sqlite` | SQLite file for saved profiles |
 | `STATE_TOKEN` | empty | **Secret.** Token for [`/state`](websocket.md#ws-state-the-dashboard-feed). Empty turns the feed off. |
 

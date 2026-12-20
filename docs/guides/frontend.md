@@ -1,0 +1,50 @@
+# Horizon’s frontend integration
+
+Use `/state` to show what Levi is doing. Twilio owns `/ws` for the phone conversation. The current feed is read-only and covers **all connected calls**. It cannot start a call, send a prompt or identify which browser belongs to a caller.
+
+## Try it without credentials
+
+```sh
+uv sync --locked
+uv run python -m examples.benchmark
+```
+
+This starts an isolated local gateway. The example connects the reader below, checks an empty snapshot, observes `thinking` then `sent`, reconnects during the call and checks that the call disappears on cleanup. A successful run prints three timing rows. No external account is involved.
+
+## Connect a trusted server
+
+Give the reader the gateway’s `PUBLIC_BASE_URL` and matching `STATE_TOKEN` in its **server environment**. Use an HTTPS origin and a dedicated secret of at least 32 characters. The reader can use the default disabled voice settings on its own host. It needs no Twilio credentials. On the gateway, restart after setting the token.
+
+```sh
+uv run python -m examples.state_feed
+```
+
+The example prints a list of scene and state pairs on each update. With no connected calls expect `[]`. Run it in a private terminal. The following is the actual source from `examples/state_feed.py`.
+
+<<< ../../examples/state_feed.py
+
+For a persistent service, mark the view unavailable when the socket closes. Retry transient failures with increasing delays capped at 30 seconds. On a refused handshake, check the token and proxy before retrying. The example exits on disconnect so you can also reconnect by running it again.
+
+## Translate events into UI
+
+Use each snapshot to replace the entire map. A new `agent.state` message updates one entry by its random `id`. The gateway supplies a scene such as `CHECK_IN` or `FOLLOW_UP` independently of playback state.
+
+| State | Show | Avoid |
+| --- | --- | --- |
+| `thinking` | Preparing a reply | Starting a mouth animation |
+| `sent` | Reply sent to the relay | Assuming the caller heard it |
+| `speaking` | Animate speech while the relay reports playback | Guessing duration from text length |
+| `listening` | Stop speech animation and return to idle | Showing an interrupted sentence as complete |
+| `disconnected` | Pause and display “Reconnecting” | Removing the call immediately |
+| `resumed` | Keep the same card and wait for the next state | Replaying the greeting |
+| `ended` | Remove the card and clear timers | Retaining stale caller state |
+
+A relay reconnect has a 12-second window. A dashboard disconnect is separate and can affect every visible call. The gateway drops the oldest queued update when 32 are waiting. Reconnect to refresh stale state. A client that sends application messages is closed with `1008`.
+
+## Before exposing anything to a browser
+
+The repository currently supplies the gateway and a trusted reader. A browser-facing service still needs to authenticate the viewer and bind that viewer to an authorized call. Keep the shared bearer token, raw snapshot and other callers’ IDs on the server. Never select the first active call or trust a browser-supplied ID as proof of ownership.
+
+Once the server has an authorized binding, forward only the selected scene and state. Test with two simultaneous calls. Ending one must leave the other view untouched. Until that binding exists, use the example only for a private operator display.
+
+See the [WebSocket reference](../api/websocket.md) for JSON frames and the [deployment guide](deployment.md) for routing.
