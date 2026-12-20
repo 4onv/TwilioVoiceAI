@@ -46,9 +46,9 @@ export default withMermaid({
       },
       {
         text: "Existing API",
+        link: "/api/",
         collapsed: false,
         items: [
-          { text: "Overview", link: "/api/" },
           { text: "HTTP endpoints", link: "/api/http" },
           { text: "WebSocket protocol", link: "/api/websocket" },
           { text: "Configuration reference", link: "/api/config" },
@@ -78,9 +78,9 @@ export default withMermaid({
       },
       {
         text: "Components",
+        link: "/components/",
         collapsed: true,
         items: [
-          { text: "All components", link: "/components/" },
           { text: "Voice entry & webhook", link: "/components/voice-entry" },
           { text: "Conversation Relay session", link: "/components/conversation-relay" },
           { text: "Session gateway", link: "/components/session-gateway" },
@@ -103,9 +103,9 @@ export default withMermaid({
       },
       {
         text: "Decisions (ADRs)",
+        link: "/adr/",
         collapsed: true,
         items: [
-          { text: "ADR index", link: "/adr/" },
           { text: "ADR template", link: "/adr/000-template" },
           { text: "001 Conversation Relay vs Agent Connect", link: "/adr/001-voice-stack" },
           { text: "002 Memory approach", link: "/adr/002-memory" },

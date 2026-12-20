@@ -75,3 +75,7 @@
 .vp-doc li:has(> input[type="checkbox"]) {
   list-style: none;
 }
+
+.vp-doc div[class*="language-"] > .lang {
+  color: var(--vp-c-text-2);
+}
