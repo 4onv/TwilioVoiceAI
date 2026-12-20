@@ -1,0 +1,30 @@
+{
+  "name": "levi-frontend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @levi/shared",
+    "dev": "npm run build:shared && concurrently -n bff,web -c yellow,cyan \"npm run dev -w @levi/server\" \"npm run dev -w @levi/web\"",
+    "dev:server": "npm run build:shared && npm run dev -w @levi/server",
+    "dev:web": "npm run build:shared && npm run dev -w @levi/web",
+    "typecheck": "npm run build:shared && npm run typecheck -w @levi/shared && npm run typecheck -w @levi/server && npm run typecheck -w @levi/web",
+    "test": "npm run build:shared && npm run test -w @levi/shared && npm run test -w @levi/server && npm run test -w @levi/web",
+    "build": "npm run build:shared && npm run build -w @levi/server && npm run build -w @levi/web",
+    "test:loopback": "node -e \"import('node:child_process').then(({spawnSync})=>{const r=spawnSync('uv',['run','python','frontend/server/loopback/drive.py'],{cwd:'..',stdio:'inherit'});process.exit(r.status??1);})\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2"
+  }
+}
