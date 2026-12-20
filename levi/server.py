@@ -68,30 +68,33 @@ def create_app(config=None, provider=None):
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
-    def event(call):
-        return {
+    def event(call, reason=None):
+        payload = {
             "type": "agent.state",
             "id": call.session.id,
             "scene": call.session.scene,
             "state": call.state,
         }
+        if reason is not None:
+            payload["reason"] = reason
+        return payload
 
-    def publish(call, status):
+    def publish(call, status, reason=None):
         call.state = status
         for queue in observers:
             if queue.full():
                 queue.get_nowait()
-            queue.put_nowait(event(call))
+            queue.put_nowait(event(call, reason))
 
-    def discard(sid):
+    def discard(sid, reason):
         if call := calls.pop(sid, None):
             call.session.scene = "END"
-            publish(call, "ended")
+            publish(call, "ended", reason)
 
     def expire():
         for sid, c in list(calls.items()):
             if not c.active and time.monotonic() > c.expires:
-                discard(sid)
+                discard(sid, "expired")
 
     @app.get("/health")
     async def health():
@@ -157,7 +160,7 @@ def create_app(config=None, provider=None):
 
     @app.post("/voice/after")
     async def after(req: Request):
-        discard((await verified(req))["CallSid"])
+        discard((await verified(req))["CallSid"], "hangup")
         return Response("<Response><Hangup/></Response>", media_type="application/xml")
 
     @app.websocket("/state")
@@ -269,7 +272,7 @@ def create_app(config=None, provider=None):
                 await ws.send_json(
                     {"type": "end", "handoffData": json.dumps({"reason": "signoff"})}
                 )
-                discard(sid)
+                discard(sid, "signoff")
 
         async def cancel():
             if task:
@@ -344,7 +347,7 @@ def create_app(config=None, provider=None):
                         await ws.send_json(
                             {"type": "end", "handoffData": json.dumps({"reason": "relay_error"})}
                         )
-                        discard(sid)
+                        discard(sid, "relay_error")
                         break
                     error_replied = True
                     task = asyncio.create_task(speak(Reply(director.kit.recovery)))

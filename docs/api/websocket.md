@@ -100,6 +100,7 @@ The first message lists the calls that have connected. Updates follow, one at a 
 ```json
 { "type": "snapshot", "calls": [{ "type": "agent.state", "id": "6fd276fb973abe22", "scene": "CHECK_IN", "state": "sent" }] }
 { "type": "agent.state", "id": "6fd276fb973abe22", "scene": "HANG", "state": "thinking" }
+{ "type": "agent.state", "id": "6fd276fb973abe22", "scene": "END", "state": "ended", "reason": "signoff" }
 ```
 
 | Field | Meaning |
@@ -107,6 +108,7 @@ The first message lists the calls that have connected. Updates follow, one at a 
 | `id` | A random ID for the call, unrelated to Twilio's |
 | `scene` | `OPEN`, `CHECK_IN`, `FOLLOW_UP`, `HANG`, `WIND_DOWN` or `END` |
 | `state` | See below |
+| `reason` | Included only when `state` is `ended`: `signoff`, `hangup`, `expired` or `relay_error` |
 
 | `state` | Meaning |
 |---|---|
@@ -116,7 +118,7 @@ The first message lists the calls that have connected. Updates follow, one at a 
 | `listening` | The caller interrupted or playback stopped |
 | `disconnected` | The socket dropped and the call may resume |
 | `resumed` | The call reconnected |
-| `ended` | The call is over, so remove it |
+| `ended` | The call is over, so remove it. Includes `reason` (`signoff`, `hangup`, `expired` or `relay_error`). |
 
 - The feed is one-way. Sending anything closes the socket with `1008`.
 - A slow client loses its oldest updates after 32 are waiting. Reconnect for a new snapshot.
