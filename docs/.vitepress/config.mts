@@ -45,6 +45,16 @@ export default withMermaid({
         ],
       },
       {
+        text: "Engineering guides",
+        items: [
+          { text: "Backend development", link: "/guides/backend" },
+          { text: "Testing and regressions", link: "/guides/testing" },
+          { text: "Deployment and rollback", link: "/guides/deployment" },
+          { text: "Frontend integration", link: "/guides/frontend" },
+          { text: "Performance and call results", link: "/guides/performance" },
+        ],
+      },
+      {
         text: "Existing API",
         link: "/api/",
         collapsed: false,

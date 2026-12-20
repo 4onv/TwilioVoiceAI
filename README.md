@@ -8,6 +8,8 @@ An adult caller tells a virtual pop artist about tomorrow’s audition. With per
 
 [Team handbook](https://4onv.github.io/TwilioVoiceAI/) · [First phone call checklist](docs/getting-started/first-call.md)
 
+[Backend development](docs/guides/backend.md) · [Testing](docs/guides/testing.md) · [Deployment](docs/guides/deployment.md) · [Frontend integration](docs/guides/frontend.md) · [Performance](docs/guides/performance.md)
+
 ## Try both calls in a minute
 
 Install [uv](https://docs.astral.sh/uv/) and run these commands from the checkout. No account, model key or phone number is needed.

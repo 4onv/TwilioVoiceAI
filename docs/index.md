@@ -4,6 +4,8 @@ Levi is a virtual pop singer on a phone line. Tell him about tomorrow’s auditi
 
 **Testing the shared number?** Follow the [first phone call checklist](getting-started/first-call.md) for setup, checks, live testing and cleanup.
 
+**Working on the prototype?** Start with [backend development](guides/backend.md) or [frontend integration](guides/frontend.md). Review [test coverage](guides/testing.md), [deployment and rollback](guides/deployment.md) and [performance results](guides/performance.md) before a live demo.
+
 This site is the team's **single shared picture** of what we're building, why each part exists, and what to do when something breaks. It is not paperwork written after the fact. If two of us disagree about how something works, the docs decide. If the docs are wrong, we fix the docs first (see [Decision protocol](team/decision-protocol.md)).
 
 !!! newhere "New here? Read in this order"
