@@ -33,7 +33,8 @@ Twilio calls this when the phone rings. Set it as the number's incoming voice we
 <Response>
   <Connect action="https://YOUR-HOST/voice/after" method="POST">
     <ConversationRelay url="wss://YOUR-HOST/ws" interruptible="any"
-                       dtmfDetection="true" applicationReconnect="true">
+                       dtmfDetection="true" applicationReconnect="true"
+                       reportInputDuringAgentSpeech="any" events="speaker-events">
       <Parameter name="ticket" value="RANDOM-TICKET"/>
     </ConversationRelay>
   </Connect>

@@ -39,7 +39,10 @@ export default withMermaid({
       { text: "The Brief", link: "/brief" },
       {
         text: "Start Here",
-        items: [{ text: "Run it locally (30 min)", link: "/getting-started/local-dev" }],
+        items: [
+          { text: "Run it locally", link: "/getting-started/local-dev" },
+          { text: "First phone call", link: "/getting-started/first-call" },
+        ],
       },
       {
         text: "Existing API",

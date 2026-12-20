@@ -16,7 +16,8 @@ Steps 1–3 need no account, API key or phone number.
 ## 1. Clone and install
 
 ```bash
-git clone <repo-url> levi && cd levi
+git clone https://github.com/4onv/TwilioVoiceAI.git levi
+cd levi
 uv sync --locked           # creates .venv with app + dev dependencies
 ```
 
@@ -60,36 +61,7 @@ cd ../..
 
 ## 6. Place a real call
 
-!!! warning "This costs credit and changes the shared number"
-    Calls are charged to the team's Twilio balance. Check with Lane D before changing the dev number's webhook.
-
-1. Start a tunnel in its own terminal and copy the `https://` address it prints:
-
-    ```bash
-    ngrok http 8080
-    ```
-
-2. Run `cp .env.example .env` and set these values:
-
-    | Variable | Value |
-    |---|---|
-    | `PUBLIC_BASE_URL` | The ngrok address, with no trailing slash |
-    | `TWILIO_AUTH_TOKEN` | From the team vault |
-    | `MEMORY_SECRET` | A random value of 32+ characters, for example from `openssl rand -hex 32` |
-    | `KILL_SWITCH` | `false` |
-
-3. Start the server with `make dev`, then open `<ngrok address>/health`. It should show `"voice_enabled": true`.
-4. In the Twilio Console, set the dev number's incoming voice webhook to `POST <ngrok address>/voice`.
-5. Call the number and check that:
-
-    - [ ] Levi greets you.
-    - [ ] Talking over him stops his voice (barge-in).
-    - [ ] If you let him save your event and call back, he asks about it.
-    - [ ] "Forget me" clears it.
-
-6. Set `KILL_SWITCH=true` and restart the server when you finish.
-
-Replies are scripted by default. To try the live model, set `LLM_PROFILE=dev`, `GEMINI_MODEL` and `GEMINI_API_KEY`; add `--live` to the command in step 2 to use it in text. All settings are in the [configuration reference](../api/config.md).
+Follow the [first phone call checklist](first-call.md). Start with the local configuration check, then verify HTTPS and WSS before changing the shared number. Test the live model separately so scripted replies cannot mask a failed connection.
 
 ## Troubleshooting
 

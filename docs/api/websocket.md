@@ -39,7 +39,8 @@ also send `"connectionType": "reconnect"`.
 | `prompt` | `voicePrompt`, `last` | Replies once `last` is `true`. Partial prompts are ignored. Text is cut to 600 characters. |
 | `interrupt` | `utteranceUntilInterrupt` | Stops the current reply, keeps only what the caller heard, and cancels any unanswered save question. |
 | `dtmf` | `digit` | `0` ends the call with a sign-off. Other digits are ignored. |
-| `error` | None | Stops the current reply and asks the caller to repeat. |
+| `error` | None | Cancels pending consent. One recovery reply is allowed. A second error without a new caller turn ends the relay. |
+| `info` | `name`, `value` | Boolean `agentSpeaking` notifications update playback state. Speaker activity resets the silence timer. |
 
 Other types are ignored. Invalid JSON, or a final `prompt` whose `voicePrompt` is not a
 string, closes the socket with `1008`. Once the sign-off starts, all messages are ignored.
@@ -55,7 +56,7 @@ string, closes the socket with `1008`. Once the sign-off starts, all messages ar
 
 The sign-off is sent with `"interruptible": false`.
 
-**`end`** follows 4 seconds after the sign-off text, so there is time to hear it.
+**`end`** follows the sign-off playback start and stop notifications, with a six-second fallback when notifications are missing. Verify both by ear on the first live call.
 
 ```json
 { "type": "end", "handoffData": "{\"reason\": \"signoff\"}" }
@@ -74,7 +75,7 @@ The server checks these about once a second.
 
 ### Reconnect window
 
-If the socket drops, the call is kept for 12 seconds. Reconnecting in that time resumes it:
+If the socket drops, pending consent is cleared and the call is kept for 12 seconds. Reconnecting in that time resumes it:
 
 | When the socket dropped | What Levi says |
 |---|---|
@@ -111,7 +112,8 @@ The first message lists the calls that have connected. Updates follow, one at a 
 |---|---|
 | `thinking` | Levi is preparing a reply |
 | `sent` | The reply was handed to Twilio. It may still be playing. |
-| `listening` | The caller interrupted |
+| `speaking` | The relay reported agent playback started |
+| `listening` | The caller interrupted or playback stopped |
 | `disconnected` | The socket dropped and the call may resume |
 | `resumed` | The call reconnected |
 | `ended` | The call is over, so remove it |

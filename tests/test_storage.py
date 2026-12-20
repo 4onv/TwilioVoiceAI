@@ -3,9 +3,12 @@ import json
 import sqlite3
 
 import httpx
+import pytest
 
+from levi.config import Settings
 from levi.director import Director, Reply, Session, load_kit
 from levi.memory import Memory
+from levi.preflight import CheckFailed, configuration, model_check
 from levi.voice import Gemini, phrase
 
 
@@ -45,7 +48,8 @@ def test_gemini_transport():
         assert request.url.params["alt"] == "sse"
         body = json.loads(request.content)
         assert body["contents"][-1]["role"] == "user"
-        assert "Levi" in body["system_instruction"]["parts"][0]["text"]
+        assert "Levi" in body["systemInstruction"]["parts"][0]["text"]
+        assert [entry["role"] for entry in body["contents"]] == ["user"]
 
         def chunk(value):
             return (
@@ -54,11 +58,18 @@ def test_gemini_transport():
                 + "\n\n"
             )
 
-        return httpx.Response(200, text=chunk("Was it ") + chunk("worth it?"))
+        return httpx.Response(
+            200,
+            text=chunk("Was it ")
+            + chunk("worth it?")
+            + 'data: {"candidates":[{"finishReason":"STOP"}]}\n\n',
+        )
 
     async def check():
         async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
             s = Session("test")
+            s.remember("model", "Hi there.")
+            s.remember("model", "What happened?")
             s.remember("user", "I tried it.")
             out = await phrase(
                 load_kit(), s, Reply("fallback", True), Gemini(client, "fixture", "fixture")
@@ -67,3 +78,37 @@ def test_gemini_transport():
             assert out.first_ms is not None
 
     asyncio.run(check())
+
+
+def test_disabled_preflight():
+    with pytest.raises(CheckFailed, match="KILL_SWITCH"):
+        configuration(Settings(_env_file=None, kill_switch=True, llm_profile="fake"))
+
+
+@pytest.mark.parametrize("finish", ["STOP", "SAFETY", "MAX_TOKENS"])
+def test_preflight_rejects_incomplete_generation(finish, capsys):
+    cfg = Settings(
+        _env_file=None,
+        llm_profile="dev",
+        gemini_api_key="do-not-print",
+        gemini_model="test",
+        kill_switch=True,
+    )
+
+    def respond(request):
+        candidate = {
+            "content": {"parts": [{"text": "What is the opening line?"}]},
+            "finishReason": finish,
+        }
+        return httpx.Response(200, text="data: " + json.dumps({"candidates": [candidate]}) + "\n\n")
+
+    async def check():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+            if finish == "STOP":
+                await model_check(cfg, client)
+            else:
+                with pytest.raises(CheckFailed, match="fallback"):
+                    await model_check(cfg, client)
+
+    asyncio.run(check())
+    assert "do-not-print" not in capsys.readouterr().out
