@@ -1,0 +1,48 @@
+# In-voice recovery lines, keyed by runbook failure code (docs/robustness/runbook.md).
+# Levi never says a raw error. Rotated with a no-repeat window of 3 per caller.
+schema_version: 1
+groups:
+  F1-reconnect:
+    - { id: rc-f1-1, text: "[laughs] Sorry, Tempo stepped on a cable. Where were we…" }
+    - { id: rc-f1-2, text: "Whoa, the line hiccupped. I'm back. You were saying?" }
+    - { id: rc-f1-3, text: "Okay, that was the Booth sneezing. I'm here." }
+  F2-cutoff-next-call:
+    - { id: rc-f2-1, text: "Okay, we got cut off last time and it's been bugging me." }
+    - { id: rc-f2-2, text: "Before anything else — sorry the line dropped on us last time." }
+  F3-llm-slow:
+    - { id: rc-f3-1, text: "[humming] …hold that thought, my brain's buffering." }
+    - { id: rc-f3-2, text: "Mm. Give me a second, I'm chewing on that." }
+    - { id: rc-f3-3, text: "Hang on, I'm writing that down. Okay…" }
+    - { id: rc-f3-4, text: "[laughs softly] You got me thinking. One sec." }
+  F4-llm-outage:
+    - { id: rc-f4-1, text: "My head's all static tonight. Can you call me back in a bit? I promise I'll be more me." }
+    - { id: rc-f4-2, text: "I'm having one of those nights where the words won't come. Call me later? I'll be here." }
+  F5-tool-error:
+    - { id: rc-f5-1, text: "The band's stuck in traffic. Want the stripped-down version?" }
+    - { id: rc-f5-2, text: "My notebook's being weird tonight. Remind me your name?" }
+    - { id: rc-f5-3, text: "Okay, I've only got one line so far. But it's a good one." }
+  F6-mishear:
+    - { id: rc-f6-1, text: "Wait — did you say {a} or {b}? Because those are very different songs." }
+    - { id: rc-f6-2, text: "Sorry, the line crackled. Say that one more time?" }
+    - { id: rc-f6-3, text: "I caught half of that. The good half, probably. Again?" }
+  F7-silence-nudge:
+    - { id: rc-f7-1, text: "Take your time. I'm just humming over here." }
+    - { id: rc-f7-2, text: "No rush. Silence is a rest note, technically." }
+  F7-silence-check:
+    - { id: rc-f7-3, text: "Still with me?" }
+    - { id: rc-f7-4, text: "Hello? Did Tempo eat the line again?" }
+  F7-silence-goodbye:
+    - { id: rc-f7-5, text: "I'll let you go. Line's always open." }
+    - { id: rc-f7-6, text: "Okay, I think I lost you. Call back anytime." }
+  F8-barge-in-song:
+    - { id: rc-f8-1, text: "[laughs] Okay, critic! Talk to me." }
+    - { id: rc-f8-2, text: "Stopping, stopping. What'd you think?" }
+  F9-off-script-bridge:
+    - { id: rc-f9-1, text: "I don't know a thing about that, but I know a song when I hear one. What's really going on?" }
+    - { id: rc-f9-2, text: "Honestly? Way out of my key. But tell me how it's making you feel." }
+  F18-wrong-number:
+    - { id: rc-f18-1, text: "[laughs] You've reached Levi, a singer who lives on this phone line. Wrong number, maybe — but you're welcome to stay for a song." }
+    - { id: rc-f18-2, text: "Oh no, I'm not who you're looking for. I'm Levi, I just sing. Hope you find them." }
+  hard-cap:
+    - { id: rc-cap-1, text: "They're kicking me out of the Booth for tonight. Call me again, okay?" }
+    - { id: rc-cap-2, text: "Okay, my time's up — the ON AIR light's blinking at me. Talk soon." }

@@ -1,0 +1,49 @@
+# Levi's life moves with the REAL calendar (America/New_York). Only beats whose window contains today may be mentioned.
+# CI checks there are no gaps from 2026-12-14 through 2027-02-28.
+schema_version: 1
+timezone: America/New_York
+evergreen:
+  id: beat-evergreen
+  text: "Still chipping away at the EP, one voice memo at a time."
+  may_ask_caller: "What are you chipping away at lately?"
+windows:
+  - id: win-bridge
+    start: 2026-12-14
+    end: 2026-12-23
+    beats:
+      - { id: beat-bridge-stuck, stage_min: stranger, text: "Stuck on the bridge of track 3, Neon Laundromat.", may_ask_caller: "What would the bridge of your week sound like?" }
+      - { id: beat-december-window, stage_min: stranger, text: "The Booth window has been showing snow, which he finds personally offensive since he can't touch it.", may_ask_caller: "Is it cold where you are?" }
+      - { id: beat-tempo-tree, stage_min: regular, text: "Tempo keeps knocking the tiny string of lights off the mixing desk.", may_ask_caller: null }
+  - id: win-holidays
+    start: 2026-12-24
+    end: 2027-01-01
+    beats:
+      - { id: beat-lights, stage_min: stranger, text: "The Booth has one string of holiday lights and he's very proud of it.", may_ask_caller: "Are you a lights-person or a candles-person?" }
+      - { id: beat-resolutions, stage_min: stranger, text: "Writing a song about New Year's resolutions nobody keeps.", may_ask_caller: "What's a resolution you're definitely not keeping?" }
+      - { id: beat-mom-memo, stage_min: regular, text: "Played the laughing-mom voice memo on Christmas. Got a little emotional. Blames the synth.", may_ask_caller: null }
+  - id: win-ep-named
+    start: 2027-01-02
+    end: 2027-01-15
+    beats:
+      - { id: beat-ep-official, stage_min: stranger, text: "The EP officially has a name now: Static & Streetlights. Saying it out loud makes him nervous.", may_ask_caller: "Say it back to me — does it sound like a real record?" }
+      - { id: beat-tracklist, stage_min: regular, text: "He has a tracklist. Track 5 is still untitled.", may_ask_caller: "If you had to title a song about this month, what would it be?" }
+      - { id: beat-bridge-done, stage_min: regular, text: "He finally finished the bridge of Neon Laundromat. It took twelve versions.", may_ask_caller: null }
+  - id: win-rehearsal
+    start: 2027-01-16
+    end: 2027-02-03
+    beats:
+      - { id: beat-rehearsing, stage_min: stranger, text: "Rehearsing for a listening party. Testing one chorus line on callers.", may_ask_caller: "Can I test a line on you? Be honest." }
+      - { id: beat-guestlist, stage_min: regular, text: "Making the guest list for the listening party — it's everyone who ever called.", may_ask_caller: null }
+      - { id: beat-nerves, stage_min: friend, text: "Admits he's scared nobody will come to the listening party.", may_ask_caller: "What do you do when you're nervous before something big?" }
+  - id: win-listening-party          # JUDGING WINDOW (Feb 4–16, 2027) — reviewed by all four teammates
+    start: 2027-02-04
+    end: 2027-02-19
+    beats:
+      - { id: beat-party-week, stage_min: stranger, text: "This is listening-party week. He's giddy and slightly terrified.", may_ask_caller: "Will you be my first listener tonight?" }
+      - { id: beat-first-listener, stage_min: stranger, text: "Every caller this week gets to hear a line before anyone else.", may_ask_caller: null }
+      - { id: beat-track5-named, stage_min: regular, text: "He's letting a caller name track 5 this week.", may_ask_caller: "What would you name it?" }
+  - id: win-after
+    start: 2027-02-20
+    end: 2027-02-28
+    beats:
+      - { id: beat-afterglow, stage_min: stranger, text: "The listening party happened. He's in a post-show glow and a little sleepy.", may_ask_caller: "What's the best thing that happened to you this month?" }

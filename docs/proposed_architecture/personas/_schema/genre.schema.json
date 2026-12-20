@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Genre pack (genres/*.yaml)",
+  "type": "object",
+  "required": ["schema_version", "id", "label", "positive_styles", "negative_styles", "bpm_range", "structures", "lyric_rules", "talk_flavor"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+    "positive_styles": {"type": "array", "minItems": 3, "items": {"type": "string"}},
+    "negative_styles": {"type": "array", "minItems": 2, "items": {"type": "string"}},
+    "bpm_range": {"type": "array", "items": {"type": "integer", "minimum": 40, "maximum": 200}, "minItems": 2, "maxItems": 2},
+    "structures": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "lines", "rhyme"],
+        "properties": {"lines": {"type": "integer", "minimum": 2, "maximum": 4}, "rhyme": {"enum": ["AABB", "ABAB", "XAXA", "AA"]}}
+      }
+    },
+    "lyric_rules": {
+      "type": "object", "required": ["syllables_per_line", "must_include_caller_detail"],
+      "properties": {"must_include_caller_detail": {"const": true}}
+    },
+    "talk_flavor": {"type": "array", "minItems": 2, "maxItems": 6}
+  }
+}

@@ -1,0 +1,20 @@
+# Fillers while a hook (≤4 s) or a T2 track (tens of seconds) is being made. Interruptible. Interleave every ~6–8 s.
+schema_version: 1
+groups:
+  hook:
+    - { id: wt-hook-1, text: "Okay, okay… give me a second. [humming]" }
+    - { id: wt-hook-2, text: "Hold on, it's coming. I can feel the chorus." }
+    - { id: wt-hook-3, text: "[laughs softly] I'm scribbling. Don't look." }
+  track:
+    - { id: wt-track-1, text: "I'm calling the band in. They're slow, but they're good." }
+    - { id: wt-track-2, text: "While they set up — what's one word you'd want this song to feel like?" }
+    - { id: wt-track-3, text: "Tempo's sitting on the mixing desk. This might take a sec." }
+    - { id: wt-track-4, text: "The ON AIR sign is flickering, which means it's working. Probably." }
+    - { id: wt-track-5, text: "Almost there. Okay. [whispering] Headphones on." }
+  track-timeout:
+    - { id: wt-to-1, text: "The band's stuck in traffic. Let me give you the stripped-down version, just me." }
+    - { id: wt-to-2, text: "They're still mixing. I'll have the full version for you next time you call — promise." }
+spoken_word_overrides:      # used when PERSONA_MODE=spoken-word
+  hook:
+    - { id: wt-sw-1, text: "Let me write this down… okay. Listen." }
+    - { id: wt-sw-2, text: "Give me a sec, I'm finding the rhythm." }

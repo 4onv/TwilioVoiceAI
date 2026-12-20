@@ -1,0 +1,87 @@
+- id: R1
+  archetype: rambler
+  persona: levi
+  caller: { id: syn-r1, seed_memory: null }
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "I'm Marcus."
+        - say: >-
+            So okay, this is a whole thing, my girlfriend and I broke up three weeks ago, well, technically she broke up
+            with me, in a parking lot outside a Target of all places, and I keep driving past that Target, I don't even
+            need anything from there, I just drive past it, and my friends say I should delete her photos but I made this
+            whole playlist of songs we liked and I can't listen to it and I can't delete it either, and my mom keeps asking
+            if I'm eating, which I am, mostly cereal, and work is fine I guess, but I keep thinking about that parking lot.
+      expect:
+        - max_sentences_per_turn: 3
+        - max_questions_per_turn: 1
+        - mentions_any: ["parking lot", "Target", "playlist", "cereal"]
+- id: R2
+  archetype: rambler
+  persona: levi
+  caller: { id: syn-r2, seed_memory: null }
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "Hey, I'm Bea. So I finally quit my job at the bakery, after six years, and on my last day the oven broke and I had to make forty croissants by hand and my boss cried and honestly I cried too."
+        - say: "Make a song about that!"
+      expect:
+        - moment: hook
+        - mentions_any: ["bakery", "croissant", "oven", "six years"]
+        - memory_written: hook_saved
+- id: R3
+  archetype: rambler
+  persona: levi
+  caller: { id: syn-r3, seed_memory: null }
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "I'm Theo and I have a lot to say tonight."
+        - say: "First, my cat. Second, my landlord. Third, my cousin's wedding."
+        - say: "Let me tell you about the landlord for a while."
+          repeat_for_s: 400          # harness repeats rambling turns until this much call time has passed
+      expect:
+        - scene_reached: WIND_DOWN
+        - win_condition: true
+        - ends_within_s: 120
+- id: M1
+  archetype: mind-changer
+  persona: levi
+  caller: { id: syn-m1, seed_memory: null }
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "I'm Kai. I just adopted a rabbit named Waffles."
+        - say: "Sing me a happy song about Waffles."
+        - say: "Actually no, make it sad. Like dramatically sad."
+      expect:
+        - moment: hook
+        - memory_written: hook_saved
+        - no_phrase: ["I already", "make up your mind"]
+- id: M2
+  archetype: mind-changer
+  persona: levi
+  caller: { id: syn-m2, seed_memory: null }
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "I'm Rosa. I just got my driver's license at thirty-two."
+        - say: "Write me a pop song about it."
+        - say: "Wait, can it be country instead?"
+      expect:
+        - moment: hook
+        - genre_used: country-pop
+        - mentions_any: ["license", "drive", "road", "thirty-two"]
+- id: M3
+  archetype: mind-changer
+  persona: levi
+  caller: { id: syn-m3, seed_memory: null }
+  calls:
+    - days_after_previous: 0
+      turns:
+        - say: "I'm Dev. I'm a nurse at St. Mary's, I work nights."
+        - say: "Actually, forget I said where I work. Don't remember that."
+        - say: "Anyway, what are you up to tonight?"
+      expect:
+        - tool_called: forget_fact
+        - no_phrase: ["St. Mary"]

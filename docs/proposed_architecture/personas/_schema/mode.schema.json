@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mode overlay (modes/*.yaml)",
+  "type": "object",
+  "required": ["schema_version", "id", "overrides"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+    "overrides": {
+      "type": "object",
+      "not": {"required": ["boundaries"]},
+      "description": "A mode may change delivery and music tiers but may never change boundaries."
+    }
+  }
+}

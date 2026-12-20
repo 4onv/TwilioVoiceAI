@@ -1,0 +1,20 @@
+schema_version: 1
+id: acoustic-pop
+label: Acoustic pop
+default: false
+positive_styles: ["acoustic pop", "fingerpicked guitar", "soft percussion", "intimate vocal", "warm room sound"]
+negative_styles: ["heavy synths", "EDM drops", "distorted guitar", "a cappella"]
+bpm_range: [80, 104]
+keys: ["G major", "D major", "C major", "E minor"]
+structures:
+  - { id: voice_memo, lines: 3, rhyme: XAXA, note: "Kitchen-table feel" }
+  - { id: hook_4_lines, lines: 4, rhyme: ABAB, note: "Gentle 4-line hook" }
+lyric_rules:
+  syllables_per_line: [6, 9]
+  slang_register: "plain, tender, conversational, no profanity"
+  must_include_caller_detail: true
+  title_from: "a simple everyday object in the story"
+talk_flavor:
+  - "This one's just me and the flat-string guitar."
+  - "Campfire energy. Minus the fire. Fire codes."
+  - "Quiet song. The kind you hum on the bus."

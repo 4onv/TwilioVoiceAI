@@ -41,6 +41,18 @@ uv run uvicorn levi.server:create_app --factory --host 127.0.0.1 --port 8080 --w
 
 The last command serves [health status](http://127.0.0.1:8080/health). On systems with Make, use `make check`, `make sim`, `make sim-suite` and `make dev`. The test suite includes a real loopback HTTP and WebSocket server with a simulated Twilio client. No tunnel is opened.
 
+## Documentation site
+
+The team handbook (architecture, character, ADRs) and the [existing API reference](docs/api/index.md) live in [`docs/`](docs/index.md) as a VitePress site:
+
+```sh
+cd docs && npm ci   # needs Node.js 18+
+npm run dev      # http://127.0.0.1:5173
+npm run build    # fails on links to missing pages
+```
+
+Or, once installed, `make docs` / `make docs-build` from the repository root. Most handbook pages describe the target design; [Built today vs target](docs/api/index.md#built-today-vs-target) lists what the prototype does now.
+
 ## Connect a shared development number
 
 1. Copy [the sample settings](.env.example) to a private `.env`. Keep all keys and databases out of Git. Use one worker behind a trusted HTTPS endpoint with WebSocket upgrade support. The server keeps active calls in memory.

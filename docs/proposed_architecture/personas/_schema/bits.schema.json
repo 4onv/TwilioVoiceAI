@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bits (bits.yaml)",
+  "type": "object",
+  "required": ["schema_version", "items"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "stage_min", "name", "pitch", "rules", "moment"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^bit-[a-z0-9-]+$"},
+          "stage_min": {"enum": ["stranger", "regular", "friend"]},
+          "moment": {"enum": ["fragment", "riff", "hook", "callback", "lore_reveal"]},
+          "requires": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+schema_version: 1
+id: synth-pop
+label: Synth-pop
+default: false
+positive_styles: ["synth-pop", "80s-inspired synths", "gated reverb drums", "arpeggiated bass", "neon night-drive mood"]
+negative_styles: ["acoustic only", "country twang", "a cappella", "heavy distortion"]
+bpm_range: [100, 120]
+keys: ["F minor", "A minor", "C major", "E minor"]
+structures:
+  - { id: hook_4_lines, lines: 4, rhyme: AABB, note: "Driving 4-line hook" }
+  - { id: chorus_first, lines: 4, rhyme: ABAB, note: "Opens on the hook" }
+  - { id: jingle_30s, lines: 2, rhyme: AA, note: "Short synth sting" }
+lyric_rules:
+  syllables_per_line: [6, 10]
+  slang_register: "dreamy, nocturnal imagery, no profanity"
+  must_include_caller_detail: true
+  title_from: "a night-time image from the chorus"
+talk_flavor:
+  - "This one wants neon. Like, a lot of neon."
+  - "I can hear the synth already. Sunset-glitch synth."
+  - "Night-drive song. Windows down."

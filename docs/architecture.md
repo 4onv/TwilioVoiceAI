@@ -1,5 +1,7 @@
 # Levi call lifecycle
 
+This page describes the prototype as it runs today. The [system overview](architecture/overview.md) covers the target design.
+
 The core test is one follow-up that feels earned. One adult caller shares an upcoming event, chooses whether to be remembered and calls back. The second call is the proof. A separate caller must never hear the first caller’s name or event.
 
 ![Levi backend](architecture.svg)
