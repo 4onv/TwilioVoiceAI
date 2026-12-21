@@ -29,3 +29,6 @@ If spike S1 shows TTS singing sounds bad on the phone, T0/T1 switch to **spoken-
 
 ## Reversal cost
 **Low.** Switching profiles is one env var. Removing T2 entirely deletes one adapter.
+
+## As built (Dec 21)
+Nothing is built. Song requests get a spoken reply and there is no music port. The budget vote has no recorded result.

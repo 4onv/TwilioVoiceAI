@@ -34,3 +34,6 @@ The hackathon accepts Conversation Relay (CR), Twilio Agent Connect (TAC), Media
 
 ## Reversal cost
 **Medium.** The director, character core, memory, and guard don't depend on CR. Only the [session gateway](../components/session-gateway.md) and [voice entry](../components/voice-entry.md) would be rewritten for TAC, about 3–4 dev-days. The latest realistic reversal is **Jan 3, 2027**.
+
+## As built (Dec 21)
+The prototype uses Conversation Relay: `/voice` returns TwiML and `/ws` carries the text. This is verified by simulated-Twilio tests only. No real phone call has been recorded, so this ADR stays **Proposed** until the team ratifies it.

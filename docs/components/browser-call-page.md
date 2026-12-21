@@ -1,5 +1,7 @@
 # Browser call page
 
+> **Status: not built.** The Booth is a private status dashboard, not a call page. See [frontend integration](../guides/frontend.md).
+
 ## 1. Purpose
 A single web page that calls Levi from the browser via the Twilio Voice JavaScript SDK, for cheaper team testing and as an alternative way in for judges.
 

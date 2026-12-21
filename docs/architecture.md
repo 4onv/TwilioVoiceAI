@@ -1,25 +1,29 @@
-# Levi call lifecycle
+# Call lifecycle
 
-This page describes the prototype as it runs today. The [system overview](architecture/overview.md) covers the target design.
-
-The core test is one follow-up that feels earned. One adult caller shares an upcoming event, chooses whether to be remembered and calls back. The second call is the proof. A separate caller must never hear the first caller’s name or event.
+**Built.** How a call runs in the prototype today. The planned design is in the [system overview](architecture/overview.md).
 
 ![Levi backend](architecture.svg)
 
+**On this page:** [Voice path](#voice-path) · [Scenes](#scenes) · [Memory](#memory) · [Frontend contract](#frontend-contract) · [Not verified yet](#not-verified-yet) · [Planned, not built](#planned-not-built)
+
+The test of the design: one caller shares an upcoming event, opts in, calls back, and Levi asks about it. A different caller must never hear it.
+
 ## Voice path
 
-| Step | Input | Behavior |
+| Step | Trigger | What happens |
 | --- | --- | --- |
-| Admit | Signed form at `POST /voice` | Check the signature against the configured public URL. Apply the kill switch, six calls per caller per server day and three concurrent sessions by default. Return TwiML containing the secure relay URL and a random ticket. |
-| Start | Signed `/ws` upgrade and `setup` | Match the ticket and call SID with an admitted call. The director sends the only greeting. This gives the director control over follow-up and avoids a second TwiML greeting. |
-| Listen | `prompt` | Process final prompts once they have `last=true`. A partial prompt cannot save a name or trigger a model request. |
-| Decide | Python director | Handle identity, safety, interruption, consent, scene and topic before choosing phrasing. A deterministic line covers critical transitions. |
-| Phrase | Optional Gemini stream | Give the model a scene, constrained facts, goal and short call history. Buffer and screen the short response before returning text by clause. Use the local line after a timeout, bad response or rejected text. |
-| Interrupt | `interrupt` | Cancel pending phrasing, keep only the heard prefix of the latest reply and clear any pending consent question. |
-| Resume | A new relay connection for the same call | Keep the session for 12 seconds after a drop. Check the ticket again. If generation was cut short, ask the caller to repeat. Process restarts lose active sessions. |
-| End | Goodbye, keypad 0, two silences or time limit | Send a brief sign-off, wait for reported playback completion or a six-second timeout and send `end`. The signed `POST /voice/after` callback releases the slot and hangs up. |
+| Admit | `POST /voice` (signed) | Check the signature against `PUBLIC_BASE_URL`. Apply the kill switch, 6 calls per number per day and 3 concurrent calls. Return TwiML with the `/ws` URL and a random ticket. |
+| Start | `/ws` upgrade, `setup` | Match the ticket to the admitted call. The director sends the only greeting. |
+| Listen | `prompt` | Act only on `last=true`. A partial prompt never saves a name or calls the model. |
+| Decide | Director | Identity, safety, consent, scene and topic are decided in code before any phrasing. |
+| Phrase | Gemini (optional) | Buffer and check the whole reply, then send it. On timeout (2.5 s), bad output or rejection, send the director's own line. |
+| Interrupt | `interrupt` | Cancel phrasing, keep only the heard part of the last reply, drop any pending save question. |
+| Resume | New `/ws` for the same call | Session survives 12 s, ticket checked again. A restart loses active sessions. |
+| End | Goodbye, keypad 0, two silences or time cap | Send the sign-off, wait for playback to finish or 6 s, send `end`. `POST /voice/after` frees the slot. |
 
-## Conversation and memory
+Wire details: [HTTP](api/http.md) and [WebSocket](api/websocket.md).
+
+## Scenes
 
 ```mermaid
 stateDiagram-v2
@@ -35,31 +39,33 @@ stateDiagram-v2
     END --> [*]
 ```
 
-Global exits apply in every active scene. The server nudges after 15 seconds of silence and winds down at four minutes by default. The five-minute hard limit starts sign-off. These are prototype settings, not contest rules.
+Global exits (goodbye, forget me, safety) work in every scene. Defaults: nudge after 15 s of silence, wind down at 240 s, sign off at 300 s. These are prototype settings, not contest rules.
 
-- **During a call** the server keeps a short history, selected topic, optional first name, scene, consent prompt and timers. The CLI and voice gateway share the director. The CLI has no audio, idle timers or socket recovery.
-- **Across calls** the SQLite table holds only a keyed HMAC of the calling number, an optional first name and one approved topic label. The label comes from the topic list in the YAML. A new save replaces the old topic. Anonymous callers cannot save. The script asks for explicit confirmation before writing a profile. A response closes the topic, a deferral leaves it available and “forget me” deletes the profile. The database has no raw phone or transcript column.
-- **Privacy limits** include shared numbers and caller-ID spoofing. Caller ID is a weak identifier. Restrict this demonstration to controlled test numbers. A live model may receive personal details in dialogue. Profile deletion affects local data only. Review retention, consent, stronger identity checks, log redaction and provider policies before public access.
+## Memory
+
+- **In a call:** short history, scene, optional first name, topic, pending save question and timers. The simulator and the gateway share one director. The simulator has no audio, timers or reconnects.
+- **Across calls:** one SQLite row per caller: `HMAC(MEMORY_SECRET, number)`, optional first name, one approved topic. Saved only after a spoken "yes". A new save replaces the old topic. Answering closes it, deferring keeps it, "forget me" deletes the row. No phone number or transcript is stored. Anonymous callers cannot save.
+- **Limits:** caller ID is a weak identifier and can be spoofed or shared. A live model may see personal details. Keep this to controlled test numbers until retention, consent, log redaction and provider policies are reviewed.
 
 ## Frontend contract
 
-A trusted frontend server connects to `wss://YOUR-HOST/state` with `Authorization: Bearer <STATE_TOKEN>`. Use a dedicated random value at least 32 characters long. An empty setting disables the feed. The consumer receives a snapshot and then updates keyed by a random per-call ID.
+A trusted server connects to `wss://HOST/state` with `Authorization: Bearer <STATE_TOKEN>` (32+ characters; empty disables the feed). It gets a snapshot, then `agent.state` updates keyed by a random per-call ID. The feed is read-only and omits caller identity, transcripts, tickets and Twilio SIDs. `sent` means text reached the relay, not that the caller heard it. The trusted server must isolate each viewer before anything reaches a browser. Frames: [WebSocket reference](api/websocket.md). Build a viewer: [frontend integration](guides/frontend.md).
 
-```json
-{"type":"snapshot","calls":[]}
-{"type":"agent.state","id":"6fd276fb973abe22","scene":"CHECK_IN","state":"thinking"}
-{"type":"agent.state","id":"6fd276fb973abe22","scene":"HANG","state":"sent"}
-```
+## Not verified yet
 
-Replace local state on each snapshot. Handle `thinking`, `sent`, `speaking`, `listening`, `disconnected`, `resumed` and `ended`. Remove an ended call. Reconnect for a fresh snapshot on transport failure. The feed is read-only and omits caller identity, transcripts, tickets and Twilio SIDs. A slow consumer may miss updates. The trusted server must isolate each viewer’s session before passing events to a browser. The state `sent` means text was handed to the relay. Playback timing needs a separate live check before animating speech.
+1. **Voice quality and timing.** Needs real calls: interrupt mid-sentence, check the sign-off, measure caller-stops to first sound. See [first call](getting-started/first-call.md).
+2. **Character.** Scripted rules match a small set of English phrases and can miss paraphrases. A sustained natural conversation is the main demo risk.
+3. **Memory edge cases.** Different number, refusal, interrupted save, write failure, restart, deletion. Counters and sessions are per process, and the admission limit is not a spending cap.
 
-## Prototype boundaries and next checks
+## Planned, not built
 
-1. **Voice quality** — Run two real calls, interrupt mid-sentence and verify the sign-off. Measure caller stop to first audible reply. The model adapter measures time to first model text separately. Buffering for output checks costs time.
-2. **Character** — Have a human score the same prompts with different phrasings. The scripted path recognizes a small set of English phrases. The guards are heuristic and can miss paraphrases. A natural, sustained conversation is the main remaining demo risk.
-3. **Memory** — Test a different number, refusal, an interrupted save question, failure to write, redial after restart and deletion. Active sessions and daily counters are local to one process. The admission limit cannot replace a provider budget cap.
-4. **Music** — Keep generation off the critical path until voice and memory pass. A later director action could request a brief original hook asynchronously, attach the result to the current call, and use a short-lived playback URL. Audio storage, replay and generation are outside this version.
+The rest of the design is in [overview](architecture/overview.md), [state machine](architecture/state-machine.md) and [memory](architecture/memory.md). Extra detail from the retired live-call page (its sequence diagrams are in git history):
 
-## Protocol references
+| Idea | Detail |
+|---|---|
+| Personalised opener | The webhook picks the opener before any model call. Needs a check that `welcomeGreeting` supports it; fallback is the first `text` after `setup`. |
+| Latency budget | Our side ≤ 900 ms p50 and ≤ 1.5 s p95 to first audio: director and guard ≤ 50 ms, first model token ≤ 700 ms, first sentence flushed ≤ 150 ms later. |
+| Hooks and tracks | `HOOK`, `REPLAY` and `TRACK` scenes. A hook is written, validated, saved, then performed. A produced track is generated asynchronously with wait lines and a 45 s timeout. |
+| Model tool calls | The model may propose `remember`, `open_loop`, `close_loop`, `write_hook`, `replay`, `request_track`, `set_vibe`, `end_call`. The director decides each one. |
 
-The gateway uses Twilio’s [ConversationRelay TwiML](https://www.twilio.com/docs/voice/twiml/connect/conversationrelay), [WebSocket event reference](https://www.twilio.com/docs/voice/conversationrelay/websocket-messages) and [request validation guidance](https://www.twilio.com/docs/usage/security). The optional phrasing adapter uses [Gemini streaming generation](https://ai.google.dev/api/generate-content).
+Sources: [ConversationRelay TwiML](https://www.twilio.com/docs/voice/twiml/connect/conversationrelay), [WebSocket messages](https://www.twilio.com/docs/voice/conversationrelay/websocket-messages), [request validation](https://www.twilio.com/docs/usage/security), [Gemini streaming](https://ai.google.dev/api/generate-content).

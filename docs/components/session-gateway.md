@@ -1,5 +1,7 @@
 # Session gateway
 
+> **Status: partly built.** `/ws` and `/state` are in `levi/server.py`. The reconnect window is 12 seconds, held in memory only. See [Built today vs target](../api/index.md#built-today-vs-target).
+
 ## 1. Purpose
 Our end of the Conversation Relay WebSocket. It owns one `Session` per call, turns incoming messages into director events, streams Levi's tokens out, and survives connection drops.
 

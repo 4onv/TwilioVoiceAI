@@ -66,3 +66,6 @@ CREATE TABLE call_summary (call_sid TEXT PRIMARY KEY, caller_hash TEXT REFERENCE
 
 ## Reversal cost
 **Medium** after week 3, when real dogfood data exists (migration needed). **Low** before then.
+
+## As built (Dec 21)
+The prototype is much smaller than this schema. `Session` in `levi/director.py` holds one call's state, with six scenes: `OPEN`, `CHECK_IN`, `FOLLOW_UP`, `HANG`, `WIND_DOWN` and `END`. Persistent memory is one `profiles` table (`id`, `name`, `topic`). `HOOK`, `REPLAY`, `TRACK`, vibe, picks and the relational tables above are target design. See [Built today vs target](../api/index.md#built-today-vs-target).

@@ -1,34 +1,32 @@
-# Levi — The Late-Night Line
+# Draft persona kit and regression fixtures
 
-A Voice-First NPC for the [Twilio Voice AI Hackathon](https://twilio.devpost.com/) (Track 2).
+**Status: target design. The engine does not load anything in this folder.** The running prototype reads one file, `personas/levi.yaml` at the repository root. The handbook that used to be built from this folder with MkDocs now lives in the repository's `docs/` folder (VitePress), and this folder is excluded from that site.
 
-**Levi is a fictional pop singer who lives on a phone line.** You call him like a friend who happens to be a musician. He improvises, he remembers you, his own story moves forward between calls, and sometimes he turns your story into a line he sings.
-
-Built on Twilio Conversation Relay + a Python state machine ("the director") + a plug-and-play persona kit.
-
-## Where things are
+## What is here
 
 | Path | What |
 |---|---|
-| `docs/` | The team handbook: architecture, character bible, component dossiers, ADRs, runbook, feedback loop, cost model, plan. Serve with `mkdocs serve`. |
-| `personas/levi/` | The character, as data: persona spine, lore, dated storyline, line banks, bits, genre packs, fallback mode. |
-| `personas/_schema/` | JSON Schemas every persona kit must pass. |
-| `tests/transcripts/` | 29 adversarial regression transcripts (interrupters, jailbreakers, returning callers…). |
-| `scripts/` | `kit_check.py`, `transcripts_check.py`. |
+| `personas/levi/` | The character as data: persona spine, lore, dated storyline, line banks, bits, genre packs, fallback mode |
+| `personas/_schema/` | JSON Schemas that each kit file must pass |
+| `tests/transcripts/` | 29 draft adversarial transcripts (see its `README.md` for the format). The runnable suite today is `tests/transcripts.yaml` at the repository root, with 22 scenarios. |
+| `scripts/` | `kit_check.py` validates the kit against the schemas. `transcripts_check.py` validates the draft transcripts. |
+| `mkdocs.yml`, `requirements-docs.txt` | Left over from the old MkDocs site. Not used by the current handbook. |
 
-## Quick start
+## Check the drafts
 
-```bash
-uv venv && source .venv/bin/activate
-uv pip install -r requirements-docs.txt -r requirements-dev.txt
-make kit-check transcripts-check
-mkdocs serve     # http://127.0.0.1:8000 — start at "Start Here"
+From this folder:
+
+```sh
+uv run --no-project --with pyyaml --with jsonschema python scripts/kit_check.py
+uv run --no-project --with pyyaml python scripts/transcripts_check.py
 ```
 
-The engine (`app/`, `sim/`, `web/`) lands in Milestone M1 — see `docs/plan/milestones.md`.
+## Where this is going
+
+Moving the kit into `personas/` and teaching `levi/director.py` to load it is tracked in the persona-kit work. Until that lands, treat this folder as the plan. See [Persona Kit](../concept/persona-kit.md) and [Built today vs target](../api/index.md#built-today-vs-target) in the handbook.
 
 ## Rules we never break
 
-- Secrets only in `.env` (git-ignored). Copy `.env.example`. Rotate any key that leaks.
+- Secrets only in `.env` (git-ignored). Rotate any key that leaks.
 - No real song lyrics anywhere in this repo, tests included.
 - Persona, mode, LLM, music and voice are swapped by config, not code.

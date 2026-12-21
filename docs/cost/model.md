@@ -26,7 +26,7 @@
 | Bucket | Amount | ≈ Minutes | Notes |
 |---|---|---|---|
 | Phone number, Dec–Feb (3 months) | $3.45 | — | One shared number for dev, demo, and judging |
-| Development live calls (spikes, browser tests) | $8.00 | ~100 | Only after the sim suite passes ([testing ladder](../architecture/local-topology.md#the-testing-ladder-cheapest-rung-first)) |
+| Development live calls (spikes, browser tests) | $8.00 | ~100 | Only after the sim suite passes ([testing ladder](../getting-started/local-dev.md#test-ladder)) |
 | Weekly team dogfood (5 Saturdays × 4 people × 3 min) | $4.71 | 60 | [Rituals](../team/rituals.md) |
 | Demo video recording (takes + retakes) | $2.00 | ~25 | Jan 20–22 |
 | **Judging reserve** (Feb 4–16) | $4.00 | ~50 | About 15 judge calls × 3 min, plus monitoring calls |

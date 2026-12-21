@@ -1,5 +1,7 @@
 # Hook writer
 
+> **Status: not built.** Song requests get a spoken reply.
+
 ## 1. Purpose
 Writes a short, original, personal hook (2–4 lines) from the caller's story under the rules of a genre pack, validates it, and returns it for Levi to sing (T1). For `TRACK`, it also expands an approved hook into a composition plan (T2).
 

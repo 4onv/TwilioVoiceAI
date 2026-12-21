@@ -27,3 +27,6 @@ Run the same 10 sim transcripts on 3 candidate demo models with the real stage d
 
 ## Reversal cost
 **Low.** It's one env var. The cost of a switch is re-running the suite and re-tuning lines that relied on the old model's style (about half a day).
+
+## As built (Dec 21)
+`LLM_PROFILE` accepts `fake`, `dev` and `demo`. `fake` uses scripted replies. `dev` and `demo` both call Gemini, so the rungs do not differ yet. There is no backup provider. Model ids are still not fixed (spike S3 has no recorded result).

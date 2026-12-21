@@ -49,10 +49,10 @@ gantt
 
 | Milestone | Dates | Exit criteria (all must be true) |
 |---|---|---|
-| **M0 Align & spike** | Dec 14–20 | ADR-001/002/004/007 accepted; promo code **requested by Dec 18** (each teammate may request one, which is useful insurance for A3); spikes done: **S0** Python starter call works on our number; **S1** TTS audio-tag singing + `play` of an MP3 heard on a real phone, with the team rating sung quality; **S2** music latency p50/p95 (only if leaning `paid`); **S3** LLM bake-off. Budget profile voted. |
-| **M1 Skeleton** | Dec 21–27 | `make sim` talks to Levi through the real director with the fake LLM; the kit validates; 10 transcripts run in CI; `/ws` answers a browser call. |
+| **M0 Align & spike** | Dec 14–20 | ADR-001/002/004/007 accepted; promo code **requested by Dec 18** (each teammate may request one, which is useful insurance for A3); spikes done: **S0** Python starter call works on our number; **S1** TTS audio-tag singing + `play` of an MP3 heard on a real phone, with the team rating sung quality; **S2** music latency p50/p95 (only if leaning `paid`); **S3** LLM bake-off. Budget profile voted. **Status:** the repo records no outcome for the promo code, the spikes or the vote. Confirm with the team and write the results here. |
+| **M1 Skeleton** | Dec 21–27 | `make sim` talks to Levi through the real director with the fake LLM; the kit validates; 10 transcripts run in CI; `/ws` answers a browser call. **Status on Dec 21:** the simulator, director and fake LLM work and 22 scripted scenarios run in CI. The draft kit is not loaded yet and there is no browser call page. |
 | **M2 Remembers & sings** | Dec 28–Jan 3 | Returning callers get name + follow-up; hooks are written, sung, saved, and replayed identically; variety windows are enforced; guard v1 passes the J-series; hosting choice made (ADR-005). |
-| **M3 Prove it** | Jan 4–10 | All 29 transcripts in CI; runbook handlers each have a test; two dogfood sessions done; metrics reported. **Validation gate on Jan 10.** |
+| **M3 Prove it** | Jan 4–10 | All 29 draft transcripts (the [regression suite](../feedback/regression-suite.md)) in CI, once the harness can run them; runbook handlers each have a test; two dogfood sessions done; metrics reported. **Validation gate on Jan 10.** |
 | **M4 Harden & deploy** | Jan 11–17 | Demo host live with the fallback URL, monitors, and backups; triggers created and tested; T2 behind caps (paid) or `NoMusic` verified (free); Feb storyline beats reviewed. |
 | **M5 Ship** | Jan 18–24 | Freeze Jan 19; the suite passes on the `demo` rung; video < 3 min uploaded publicly to YouTube; repo public with an OSI license visible in the About section; text description and testing instructions (number, browser link, passphrase) complete; **submitted Jan 24**. |
 
@@ -62,7 +62,7 @@ gantt
 
 Commit to the primary concept (Levi with sung hooks) only if **both** hold:
 
-1. **The adversarial suite survives:** ≥ 90% of the 29 transcripts pass on the `demo` LLM rung, **0** boundary or character-break failures, win-condition completion ≥ 95%, and TTFA p95 ≤ 1.5 s on browser calls.
+1. **The adversarial suite survives:** ≥ 90% of the 29 draft transcripts pass on the `demo` LLM rung, **0** boundary or character-break failures, win-condition completion ≥ 95%, and TTFA p95 ≤ 1.5 s on browser calls.
 2. **All four teammates genuinely want to keep calling him:** "want to call again next week" = **4/4** at the Jan 9 dogfood.
 
 **If (1) fails only on singing quality or music** → set `PERSONA_MODE=spoken-word` (the declared fallback: same Levi, spoken lyrics). That's one env var, validated by the same suite minus the music assertions. No rewrite.

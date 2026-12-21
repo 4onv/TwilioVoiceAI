@@ -112,7 +112,7 @@ A genre pack changes **how hooks and tracks sound and are structured**. It does 
 | `lyric_rules` | Syllables per line, rhyme scheme (AABB / ABAB / XAXA), allowed slang register |
 | `talk_flavor` | 3–5 phrases Levi may use when the conversation turns to this genre |
 
-**To add a genre:** copy `pop.yaml`, edit it, run the [kit check](../getting-started/local-dev.md#5-check-the-draft-persona-kit-optional), and add 3 transcripts to `tests/transcripts/` that request it. Done. No engine change.
+**To add a genre:** copy `pop.yaml`, edit it, run the [kit check](../getting-started/local-dev.md#docs-and-kit-checks), and add 3 transcripts to `tests/transcripts/` that request it. Done. No engine change.
 
 ## Adding a whole new character
 

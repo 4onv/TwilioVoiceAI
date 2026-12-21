@@ -1,5 +1,7 @@
 # Simulation harness & regression runner
 
+> **Status: partly built.** `python -m levi.sim` and `tests/transcripts.yaml` (22 scenarios) run through the real director. The draft fixture format and the scoring runner are not built.
+
 ## 1. Purpose
 Runs full Levi conversations **in text** (interactive, or from scripted transcripts) through the real director, character core, guard, and memory, with a fake Conversation Relay, and scores them against assertions.
 

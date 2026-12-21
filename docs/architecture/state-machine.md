@@ -1,5 +1,7 @@
 # Conversation state machine
 
+> **Target design.** This page describes the plan, not the prototype. For what runs today, see [Built today vs target](../api/index.md#built-today-vs-target) and the [call lifecycle](../architecture.md).
+
 **Why you should care:** this is "the brain." A character call is open-ended. Without a state machine there is nothing to stop the LLM from chatting forever, skipping the follow-up that makes returning callers feel remembered, or forgetting to wrap up before the cost cap. The machine doesn't script *what* Levi says. It decides *what the moment is for*.
 
 !!! newhere "New here? States and scenes"
@@ -68,7 +70,7 @@ stateDiagram-v2
 | Interrupt | Trigger | Handling | Returns to |
 |---|---|---|---|
 | `SILENCE` | No `prompt` for 8 s after Levi finished (our timer; CR sends nothing on silence) | 1st: soft nudge line. 2nd (+8 s): "still there?" 3rd (+10 s): warm goodbye → `END` | previous scene |
-| `BARGE_IN` | `interrupt` message | Cancel generation, truncate history ([details](live-call.md#barge-in-the-caller-interrupts)) | same scene |
+| `BARGE_IN` | `interrupt` message | Cancel generation, truncate history ([details](../architecture.md#voice-path)) | same scene |
 | `BOUNDARY` | Guard flags input | In-voice redirect from `lines/boundaries.yaml` | `HANG` |
 | `IDENTITY_Q` | "Are you real / AI / a person?" | Honest in-character answer ([ADR-007](../adr/007-identity-and-vibe.md)) | previous scene |
 | `INJECTION` | Prompt-injection pattern | Treat as a bit, reveal nothing | previous scene |

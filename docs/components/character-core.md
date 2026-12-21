@@ -1,5 +1,7 @@
 # Character core
 
+> **Status: not built.** The prototype loads one file, `personas/levi.yaml`, with no stage-direction compiler. The folder-based kit is a draft.
+
 ## 1. Purpose
 Loads and validates the [persona kit](../concept/persona-kit.md), then compiles a small, turn-specific **stage direction** from the kit, caller memory, the current scene, and the variety engine's picks.
 

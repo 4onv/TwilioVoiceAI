@@ -1,5 +1,7 @@
 # Variety engine
 
+> **Status: not built.** The director rotates between two openers. There are no seen-item windows.
+
 ## 1. Purpose
 Picks, per caller and per call, which openers, flavors, lore, bits, sign-offs, and song structures Levi uses, so that nothing repeats inside the [no-repeat windows](../concept/variety.md).
 

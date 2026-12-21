@@ -1,5 +1,7 @@
 # Cost guard & kill switch
 
+> **Status: partly built.** The kill switch, per-number daily limit, concurrent-call limit and call caps exist. Usage triggers and budget alerts do not.
+
 ## 1. Purpose
 Keeps spending inside the [cost model](../cost/model.md): call duration caps, per-number and global limits, music caps, Twilio usage-trigger webhooks, and a kill switch that closes the studio without code changes.
 
