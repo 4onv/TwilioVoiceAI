@@ -96,6 +96,12 @@ async def exercise(db):
                         if sid == "CA-first":
                             assert "virtual" in await turn()
                             assert "save" in await turn("Call me Jo. My gig is tomorrow.")
+                            for value in (True, False):
+                                await ws.send(
+                                    json.dumps(
+                                        {"type": "info", "name": "agentSpeaking", "value": value}
+                                    )
+                                )
                             assert "next time" in await turn("Sure")
                         elif sid == "CA-redial":
                             assert "Jo, Levi here. How did your gig go?" in await turn()

@@ -55,8 +55,8 @@ Each returns a `Reply` (`on_tick` may return `None`):
 
 `on_caller_turn` checks these in order, and the first match wins:
 
-1. "Forget me"
-2. Self-harm
+1. Self-harm
+2. "Forget me". "Don't forget me" keeps the notes.
 3. Caller is under 18
 4. Goodbye
 5. Attempts to change the rules
@@ -76,7 +76,7 @@ The line is for adults. The director uses a scripted sign-off for recognized und
 
 > I'm glad you told me. If you're in immediate danger, call local emergency services now. Can you reach someone you trust?
 
-The response avoids assuming a caller’s country. The gateway cannot dispatch help or connect a caller to a counselor. It does not end the call solely for this response. The rules match limited English phrases and can miss paraphrases. Review this behavior with the team before opening the line to the public. See [NIMH guidance on finding help](https://www.nimh.nih.gov/health/find-help) and [helping someone connect with support](https://www.nimh.nih.gov/health/publications/5-action-steps-for-helping-someone-in-emotional-pain).
+The response avoids assuming a caller’s country. The gateway cannot dispatch help or connect a caller to a counselor. It does not end the call solely for this response. The age rule also covers phrases such as “I just turned 15”, “almost 18” and “in eighth grade”. It skips measurements such as “10 years sober” or “5 foot 10”, and an unfamiliar word after the number still counts as an age. The rules match limited English phrases and can miss paraphrases. Review this behavior with the team before opening the line to the public. See [NIMH guidance on finding help](https://www.nimh.nih.gov/health/find-help) and [helping someone connect with support](https://www.nimh.nih.gov/health/publications/5-action-steps-for-helping-someone-in-emotional-pain).
 
 ## Memory
 
@@ -109,7 +109,7 @@ A database error never ends the call:
 | `script` | The director's own line. The model was off or not allowed. |
 | `model` | Gemini's wording, after passing the checks |
 | `guard` | Gemini's wording was rejected, so the director's line was used |
-| `fallback` | Gemini failed or took over 2.5 seconds, so the director's line was used |
+| `fallback` | Gemini failed, stopped before finishing or took over 2.5 seconds, so the director's line was used |
 
 The whole reply is checked before any of it is spoken. `allowed()` rejects text over 260
 characters or two sentences, digits, links, markup, flirting, and claims to be human or to

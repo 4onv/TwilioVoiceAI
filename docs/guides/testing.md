@@ -1,6 +1,6 @@
 # Testing and regression coverage
 
-The suite has **47 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+The suite has **179 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
 
 ```sh
 uv sync --locked
@@ -10,9 +10,9 @@ uv run pytest --collect-only -q
 uv run pytest -q
 ```
 
-Expect clean lint and formatting, then 47 collected and 47 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+Expect clean lint and formatting, then 179 collected and 179 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
 
-## Dialogue and phrasing · 27
+## Dialogue and phrasing · 128
 
 ```sh
 uv run pytest tests/test_engine.py -v
@@ -33,7 +33,18 @@ uv run pytest tests/test_engine.py -v
 
 The other **five** cases check timers (silence prompt, sign-off and both caps), interrupted history (keep the heard prefix) and three `test_phrasing` outcomes. A slow stub produces `fallback`, a link produces `guard` and clean text produces `model`. The slow test uses a shortened timeout.
 
-## Gateway · 12
+The remaining **101** cases check one phrase each, including phrases that must **not** trigger a rule.
+
+| Test after the `test_` prefix | What it protects |
+| --- | --- |
+| `crisis_phrases_get_the_fixed_reply`, `ordinary_phrases_are_not_a_crisis` | Self-harm wording gets the fixed response, even next to an age or “forget me”. |
+| `minor_disclosures_end_the_call`, `adults_stay_on_the_line` | Under-18 disclosures sign off. Heights, percentages and years of experience do not. |
+| `only_a_real_request_deletes_notes` | “Don't forget me” keeps the profile. |
+| `follow_up_outcomes`, `names`, `farewells` | Negated news, moods given as names and “goodbye” inside a title. |
+| `new_topic_does_not_restart_the_wind_down` | One time warning, and the save question survives it. |
+| `output_filter` | Model text cannot claim to be human or to have saved something. |
+
+## Gateway · 22
 
 ```sh
 uv run pytest tests/test_gateway.py -v
@@ -49,9 +60,14 @@ uv run pytest tests/test_gateway.py -v
 | `dtmf_and_playback` | Keypad zero triggers a sign-off. The playback start and stop sequence leads to an end frame. |
 | `daily_limit_and_callback_cleanup` | Callbacks free slots. The seventh call from one number is busy while another number can enter. |
 | `reconnect_state_feed_and_recovery` | Keep the same ID, emit disconnected and resumed events, recover an unanswered turn and remember the name. |
+| `yes_before_the_question_is_played_saves_nothing`, `consent_without_speaker_events_needs_a_delay` | Consent needs the whole question to be heard. |
+| `long_answer_is_not_treated_as_silence`, `missing_speech_end_does_not_disable_the_silence_timer` | Never talk over a long answer, and recover if the stop event is lost. |
+| `live_time_limits_and_one_warning`, `hard_limit_applies_while_the_caller_is_speaking` | Both call limits on a live socket. |
+| `signoff_waits_for_playback` | Runs **three** times: playback finishes, never stops or never starts. |
+| `kill_switch_refuses_calls_and_sockets` | A busy signal and no socket while voice is off. |
 | `ended_reason_signoff`, `ended_reason_hangup`, `ended_reason_expired`, `ended_reason_relay_error` | Publish the matching reason only on an ended event. |
 
-## Storage and provider checks · 7
+## Storage and provider checks · 9
 
 ```sh
 uv run pytest tests/test_storage.py -v
@@ -62,6 +78,15 @@ uv run pytest tests/test_storage.py -v
 - `test_gemini_transport` checks the fixture request, skips leading model-only history and joins two streamed chunks with a first-chunk timing.
 - `test_disabled_preflight` blocks a disabled voice configuration.
 - `test_preflight_rejects_incomplete_generation` runs **three** times. `STOP` passes, `SAFETY` and `MAX_TOKENS` block, and the fixture key stays out of standard output.
+- `test_cut_off_generation_is_not_spoken` runs **twice**. A stream that closes without `STOP` falls back to the script.
+
+## Settings, simulator and preflight command · 19
+
+```sh
+uv run pytest tests/test_cli.py -v
+```
+
+These cases ignore your private `.env`. They refuse unsafe settings, run the simulator through a save, redial and deletion, and check that preflight reports problems without printing secrets.
 
 ## Real local sockets · 1
 

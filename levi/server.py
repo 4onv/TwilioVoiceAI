@@ -25,6 +25,14 @@ from .voice import Gemini, phrase
 
 log = logging.getLogger("uvicorn.error")
 
+# Playback limits for the sign-off, in seconds. A lost notification must not strand a call.
+SIGNOFF_START = 6
+SIGNOFF_FINISH = 12
+# Without speaker events, a quicker "yes" cannot be an answer to the save question.
+CONSENT_DELAY = 2
+# Trust "the caller is still talking" for this long without another speaker event.
+CALLER_SPEECH_LIMIT = 60
+
 
 @dataclass
 class Call:
@@ -230,10 +238,13 @@ def create_app(config=None, provider=None):
         task = None
         speech_started = False
         playback_done = asyncio.Event()
+        speaker_events = False
+        caller_since = None
+        sent_at = None
         error_replied = False
 
         async def speak(plan):
-            nonlocal speech_started
+            nonlocal speech_started, sent_at
             started = time.monotonic()
             publish(call, "thinking")
             output = await phrase(director.kit, s, plan, app.state.model)
@@ -253,7 +264,7 @@ def create_app(config=None, provider=None):
                     }
                 )
             s.remember("model", output.text)
-            s.last = time.monotonic()
+            s.last = sent_at = time.monotonic()
             publish(call, "sent")
             log.info(
                 "Levi %s scene=%s source=%s first_model_ms=%s dispatch_ms=%d",
@@ -264,15 +275,23 @@ def create_app(config=None, provider=None):
                 round((s.last - started) * 1000),
             )
             if plan.end:
-                # A missing playback notification must never strand an open phone call.
                 with suppress(TimeoutError):
-                    await asyncio.wait_for(playback_done.wait(), 6)
+                    await asyncio.wait_for(playback_done.wait(), SIGNOFF_START)
+                if speech_started and not playback_done.is_set():
+                    with suppress(TimeoutError):
+                        await asyncio.wait_for(playback_done.wait(), SIGNOFF_FINISH)
                 if calls.get(sid) is not call:
                     return
                 await ws.send_json(
                     {"type": "end", "handoffData": json.dumps({"reason": "signoff"})}
                 )
                 discard(sid, "signoff")
+
+        def question_heard():
+            """A "yes" only counts once the whole save question has been played."""
+            if speaker_events:
+                return playback_done.is_set()
+            return sent_at is not None and time.monotonic() - sent_at >= CONSENT_DELAY
 
         async def cancel():
             if task:
@@ -307,7 +326,10 @@ def create_app(config=None, provider=None):
                     value = str(msg.get("value", "")).lower()
                     if value in ("true", "false"):
                         s.last = now
-                        if msg["name"] == "agentSpeaking":
+                        if msg["name"] == "clientSpeaking":
+                            caller_since = now if value == "true" else None
+                        else:
+                            speaker_events = True
                             if value == "true":
                                 speech_started = True
                                 publish(call, "speaking")
@@ -317,6 +339,11 @@ def create_app(config=None, provider=None):
                                 publish(call, "listening")
                 if s.scene == "END":
                     continue
+                if caller_since is not None:
+                    if now - caller_since < CALLER_SPEECH_LIMIT:
+                        s.last = now
+                    else:
+                        caller_since = None
                 if now - s.started >= cfg.call_hard_cap_seconds:
                     await cancel()
                     task = asyncio.create_task(speak(director.finish(s)))
@@ -332,6 +359,10 @@ def create_app(config=None, provider=None):
                     text = msg.get("voicePrompt", "")
                     if not isinstance(text, str):
                         raise ValueError("prompt")
+                    if s.pending and not question_heard():
+                        s.pending = False
+                    playback_done.clear()
+                    sent_at = None
                     plan = director.on_caller_turn(s, text)
                     if plan.improvise:
                         s.remember("user", text[:600])
@@ -351,9 +382,13 @@ def create_app(config=None, provider=None):
                         break
                     error_replied = True
                     task = asyncio.create_task(speak(Reply(director.kit.recovery)))
-                elif not task and (
-                    plan := director.on_tick(
-                        s, now, cfg.call_soft_cap_seconds, cfg.call_hard_cap_seconds
+                elif (
+                    not task
+                    and caller_since is None
+                    and (
+                        plan := director.on_tick(
+                            s, now, cfg.call_soft_cap_seconds, cfg.call_hard_cap_seconds
+                        )
                     )
                 ):
                     task = asyncio.create_task(speak(plan))

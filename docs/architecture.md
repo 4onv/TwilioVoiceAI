@@ -17,7 +17,7 @@ The core test is one follow-up that feels earned. One adult caller shares an upc
 | Phrase | Optional Gemini stream | Give the model a scene, constrained facts, goal and short call history. Buffer and screen the short response before returning text by clause. Use the local line after a timeout, bad response or rejected text. |
 | Interrupt | `interrupt` | Cancel pending phrasing, keep only the heard prefix of the latest reply and clear any pending consent question. |
 | Resume | A new relay connection for the same call | Keep the session for 12 seconds after a drop. Check the ticket again. If generation was cut short, ask the caller to repeat. Process restarts lose active sessions. |
-| End | Goodbye, keypad 0, two silences or time limit | Send a brief sign-off, wait for reported playback completion or a six-second timeout and send `end`. The signed `POST /voice/after` callback releases the slot and hangs up. |
+| End | Goodbye, keypad 0, two silences or time limit | Send a brief sign-off, wait for reported playback completion (6 seconds for it to start, then up to 12 more) and send `end`. The signed `POST /voice/after` callback releases the slot and hangs up. |
 
 ## Conversation and memory
 
