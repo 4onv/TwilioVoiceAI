@@ -53,6 +53,35 @@ def line(ws, text=None):
             return output
 
 
+def info(ws, name, value):
+    ws.send_json({"type": "info", "name": name, "value": value})
+
+
+def played(ws):
+    """Report that Twilio played the whole last reply."""
+    info(ws, "agentSpeaking", True)
+    info(ws, "agentSpeaking", False)
+
+
+def saved(client):
+    return client.app.state.director.memory.db.execute(
+        "SELECT name, topic FROM profiles"
+    ).fetchall()
+
+
+def settings(tmp_path, **changes):
+    values = {
+        "public_base_url": BASE,
+        "twilio_auth_token": SECRET,
+        "memory_secret": "b" * 32,
+        "state_token": TOKEN,
+        "kill_switch": False,
+        "database": str(tmp_path / "calls.sqlite"),
+        "llm_profile": "fake",
+    }
+    return Settings(_env_file=None, **{**values, **changes})
+
+
 @pytest.fixture
 def client(tmp_path):
     class Slow:
@@ -60,18 +89,19 @@ def client(tmp_path):
             await asyncio.sleep(0.4)
             yield "STALE"
 
-    cfg = Settings(
-        _env_file=None,
-        public_base_url=BASE,
-        twilio_auth_token=SECRET,
-        memory_secret="b" * 32,
-        state_token=TOKEN,
-        kill_switch=False,
-        database=str(tmp_path / "calls.sqlite"),
-        llm_profile="fake",
-    )
-    with TestClient(create_app(cfg, Slow())) as c:
+    with TestClient(create_app(settings(tmp_path), Slow())) as c:
         yield c
+
+
+@pytest.fixture
+def skip_time(monkeypatch):
+    real, offset = time.monotonic, [0.0]
+    monkeypatch.setattr(time, "monotonic", lambda: real() + offset[0])
+
+    def skip(seconds):
+        offset[0] += seconds
+
+    return skip
 
 
 def test_calls(client):
@@ -82,6 +112,7 @@ def test_calls(client):
         ws.send_json({"type": "prompt", "voicePrompt": "Call me Wrong", "last": False})
         assert "Sam" in line(ws, "Call me Sam")
         assert "save" in line(ws, "My audition is tomorrow")
+        played(ws)
         assert "ask" in line(ws, "Yes")
     assert post(client, "CA1", path="/voice/after").is_success
     for sid, number, expected in [
@@ -331,3 +362,112 @@ def test_ended_reason_relay_error(client):
         ended = next_ended(observer)
         assert ended["scene"] == "END"
         assert ended["reason"] == "relay_error"
+
+
+def test_yes_before_the_question_is_played_saves_nothing(client):
+    with connect(client) as ws:
+        ws.send_json(admit(client, "CA-early-yes"))
+        line(ws)
+        played(ws)
+        assert "save" in line(ws, "My audition is tomorrow")
+        info(ws, "agentSpeaking", True)  # The question has started but not finished.
+        assert "next time" not in line(ws, "Yes")
+        assert saved(client) == []
+        # Asking again and hearing the whole question still works.
+        assert "save" in line(ws, "Please remember it")
+        played(ws)
+        assert "next time" in line(ws, "Yes")
+    assert saved(client) == [("", "audition")]
+
+
+def test_consent_without_speaker_events_needs_a_delay(client, skip_time):
+    with connect(client) as ws:
+        ws.send_json(admit(client, "CA-no-events"))
+        line(ws)
+        line(ws, "My audition is tomorrow")
+        assert "next time" not in line(ws, "Yes")
+        assert saved(client) == []
+        line(ws, "Please remember it")
+        skip_time(3)
+        assert "next time" in line(ws, "Yes")
+    assert saved(client) == [("", "audition")]
+
+
+def test_long_answer_is_not_treated_as_silence(client, skip_time):
+    with connect(client) as ws:
+        ws.send_json(admit(client, "CA-long"))
+        line(ws)
+        info(ws, "clientSpeaking", True)
+        for _ in range(3):
+            skip_time(16)
+            time.sleep(1.1)  # Give the one-second timer a chance to interrupt.
+        info(ws, "clientSpeaking", False)
+        # The next frame answers the caller. A nudge or sign-off would arrive first.
+        assert "Sam" in line(ws, "Call me Sam")
+        skip_time(16)
+        assert "still with me" in line(ws)
+
+
+def test_missing_speech_end_does_not_disable_the_silence_timer(client, skip_time):
+    with connect(client) as ws:
+        ws.send_json(admit(client, "CA-stuck"))
+        line(ws)
+        info(ws, "clientSpeaking", True)
+        skip_time(61)
+        time.sleep(1.1)
+        skip_time(16)
+        assert "still with me" in line(ws)
+
+
+def test_live_time_limits_and_one_warning(client, skip_time):
+    with connect(client) as ws:
+        ws.send_json(admit(client, "CA-limits"))
+        line(ws)
+        skip_time(241)
+        assert "one more minute" in line(ws)
+        assert "save" in line(ws, "My audition is tomorrow")
+        played(ws)
+        time.sleep(1.1)  # The warning used to repeat here and drop the question.
+        assert "next time" in line(ws, "Yes")
+        skip_time(60)
+        assert "signing off" in line(ws)
+        played(ws)
+        assert ws.receive_json()["type"] == "end"
+    assert saved(client) == [("", "audition")]
+
+
+def test_hard_limit_applies_while_the_caller_is_speaking(client, skip_time):
+    with connect(client) as ws:
+        ws.send_json(admit(client, "CA-hard"))
+        line(ws)
+        info(ws, "clientSpeaking", True)
+        skip_time(301)
+        assert "signing off" in line(ws)
+
+
+@pytest.mark.parametrize("events", ["finishes", "never_stops", "never_starts"])
+def test_signoff_waits_for_playback(client, monkeypatch, events):
+    monkeypatch.setattr("levi.server.SIGNOFF_START", 0.3)
+    monkeypatch.setattr("levi.server.SIGNOFF_FINISH", 1.2)
+    with connect(client) as ws:
+        ws.send_json(admit(client, "CA-signoff"))
+        line(ws)
+        assert "signing off" in line(ws, "Goodbye")
+        began = time.monotonic()
+        if events != "never_starts":
+            info(ws, "agentSpeaking", True)
+        if events == "finishes":
+            time.sleep(0.7)
+            info(ws, "agentSpeaking", False)
+        assert ws.receive_json()["type"] == "end"
+        waited = time.monotonic() - began
+    low, high = {"finishes": (0.7, 1.3), "never_stops": (1.4, 3), "never_starts": (0.25, 1)}[events]
+    assert low <= waited <= high
+
+
+def test_kill_switch_refuses_calls_and_sockets(tmp_path):
+    with TestClient(create_app(settings(tmp_path, kill_switch=True))) as c:
+        assert c.get("/health").json()["voice_enabled"] is False
+        assert "Reject" in post(c, "CA-off").text
+        with pytest.raises(WebSocketDisconnect), connect(c):
+            pass

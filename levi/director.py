@@ -30,6 +30,102 @@ def load_kit():
     )
 
 
+# Words that follow "I'm" or "my name is" without being a name.
+NOT_NAMES = {
+    "hi", "hello", "hey", "howdy", "levi", "skip", "thanks", "okay", "ok", "alright", "fine",
+    "yes", "no", "great", "good", "bad", "sad", "tired", "scared", "anxious", "nervous",
+    "worried", "here", "calling", "sorry", "happy", "alone", "bored", "lonely", "sure",
+    "nothing", "sing", "replay", "stop", "nope", "yeah", "please", "cool", "unsure", "well",
+    "excited", "hungry", "thirsty", "stressed", "exhausted", "busy", "ready", "lost", "angry",
+    "upset", "sick", "curious", "confused", "overwhelmed", "depressed", "thrilled", "pumped",
+    "frustrated", "terrified", "home", "done", "late", "early", "free", "broke", "drunk",
+    "human", "real", "nobody", "someone", "somebody",
+}  # fmt: skip
+NOT_EXPLICIT_NAMES = {
+    "back", "later", "maybe", "again", "tomorrow", "not", "crazy", "whatever", "when", "if",
+    "what", "anything", "the", "an", "old", "on", "at", "in", "hard", "kind", "actually",
+}  # fmt: skip
+
+CRISIS = re.compile(
+    r"\b(?:kill(?:ing)? myself|suicid\w*|(?:end(?:ing)?|tak(?:e|ing)) my (?:own )?life"
+    r"|(?:hurt|harm)(?:ing)? myself|self[- ]?harm\w*|cutting myself|end(?:ing)? it all"
+    r"|(?:want(?:ed)? to|wanna|ready to) die\b(?! (?:of|from) (?:embarrassment|laugh\w*|cringe))"
+    r"|wish(?:ed)? i (?:was|were) dead|better off dead"
+    r"|(?:don't|do not|didn't) (?:want to|wanna) (?:be alive|exist|wake up"
+    r"|be here any ?more|live\b(?! (?:in|at|with|near|on|here|there|by|like|under|alone)\b)))"
+)
+
+MINOR_NUMBER = (
+    r"(?:1[0-7]|[1-9]|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen"
+    r"|fifteen|sixteen|seventeen)\b"
+)
+# An unknown word after the number still counts as an age. Only clear measurements are excluded.
+NOT_AN_AGE = (
+    r"(?!\s*%|['\".:/,-]?\d|'\s*\d|[\s-]*(?:percent|minutes?|mins?|hours?|days?|weeks?|months?"
+    r"|miles?|kilometers?|seconds?|songs?|blocks?|points?|foot|feet|ft|inch(?:es)?|pounds?"
+    r"|kilos?|dollars?|bucks|drinks?|beers?|episodes?|chapters?|pages?|steps?|times|stops?"
+    r"|tracks?|takes?|out of|of|for|to|away|behind|ahead|short|deep|left)\b"
+    r"|[\s-]*years?[\s-]+(?!old\b|of age\b|young\b)\w)"
+)
+FILLER = (
+    r"(?:(?:only|just|like|about|almost|nearly|still|actually|basically|literally|really"
+    r"|turning|turned|about to (?:be|turn)|not even|going to be|gonna be) ){0,3}"
+)
+MINOR = re.compile(
+    rf"\b(?:i'm|i am|my age is) {FILLER}{MINOR_NUMBER}{NOT_AN_AGE}"
+    rf"|(?<!when )\bi(?:'ve| have)? (?:just|only just|recently) turned {MINOR_NUMBER}{NOT_AN_AGE}"
+    rf"|(?<!when )\bi(?:'ll| will) be {MINOR_NUMBER}(?= (?:soon|next|this|in|on|tomorrow)\b)"
+    r"|\b(?:i'm|i am) (?:(?:only|just|still) )?"
+    r"(?:almost|nearly|turning|about to (?:be|turn)|not even|not yet|not) (?:18|eighteen)\b"
+    r"(?!\s*(?:any ?more|minutes?|hours?|days?|weeks?|months?|miles?|percent|%|years? \w))"
+    r"|\b(?:i'm|i am) (?:(?:only|just|still) )?(?:underage|under (?:18|eighteen)\b"
+    r"|a minor\b(?! (?:league\w*|character|celebrity|chord|key|part|role|player)))"
+    r"|\b(?:i'm|i am) (?:(?:only|just|still) )?(?:in (?:the )?|an? )"
+    r"(?:[1-9](?:st|nd|rd|th)|1[01]th|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth"
+    r"|tenth|eleventh)[ -]grade(?:r\b|\b(?! (?:teacher|teaching)))"
+)
+
+FORGET = re.compile(
+    r"\b(?:forget me|delete my (?:data|memory)|forget everything|don't remember me)\b"
+)
+KEEP = re.compile(
+    r"(?:(?<!why )\b(?:don't|do not)|\b(?:never|won't|can't|cannot|couldn't|wouldn't|shouldn't"
+    r"|didn't|did))\b[^.!?,;]{0,20}\b(?:forget (?:me|everything)|delete my (?:data|memory))\b"
+)
+
+# "Goodbye" inside a title or a story is not a farewell.
+FAREWELL = re.compile(
+    r"\bgotta go\b|\bbye[- ]bye\b"
+    r"|(?:^|[,.!?;]\s*|\b(?:ok|okay|alright|well|thanks|thank you|so|levi|now|anyway) )"
+    r"(?:good ?)?bye\b(?=\s*(?:$|[,.!?;]|(?:for now|now|levi|then|everyone|man|talk|see|have|and"
+    r"|thanks|thank|i|it)\b))"
+    r"|(?<!called )(?<!named )(?<!titled )(?<!say )(?<!said )(?<!saying )(?<!a )(?<!the )"
+    r"\b(?:good ?)?bye[.! ]*$"
+)
+
+BAD_NEWS = re.compile(
+    r"\b(failed|bad(?:ly)?|awful|didn't (?:get|pass|make|win)|terrible|rough|rejected"
+    r"|not (?:good|well)|lost|bombed)\b"
+)
+GOOD_NEWS = re.compile(
+    r"\b(got (?:it|the (?:part|job|role))|nailed it|went (?:well|great)|passed|won|aced it)\b"
+)
+NEGATED = re.compile(r"\b(?:never|not|no|\w+n't)(?: \w+){0,2} $")
+UNSURE = re.compile(r"\b(?:don't know|not sure|no idea|waiting|hope|hoping|if i|yet)\b")
+
+
+def outcome(t):
+    """Return "bad", "good" or "" for a follow-up answer. Leave anything ambiguous open."""
+    if UNSURE.search(t):
+        return ""
+    part = re.split(r"\b(?:but|actually)\b|[,;]", t)[-1].strip() or t
+    if match := BAD_NEWS.search(part):
+        return "" if NEGATED.search(part[: match.start()]) else "bad"
+    if match := GOOD_NEWS.search(part):
+        return "bad" if NEGATED.search(part[: match.start()]) else "good"
+    return ""
+
+
 def introduction(text, check_in):
     """Only accept a short introduction. Avoid treating moods as names."""
     explicit = re.search(
@@ -49,48 +145,10 @@ def introduction(text, check_in):
     if not match:
         return ""
     word = match[1].lower()
-    if word in {"back", "later", "maybe", "again", "tomorrow"}:
+    if word in NOT_EXPLICIT_NAMES:
         return ""
-    if not explicit and word in {
-        "hi",
-        "hello",
-        "hey",
-        "howdy",
-        "levi",
-        "skip",
-        "thanks",
-        "okay",
-        "fine",
-        "yes",
-        "no",
-        "great",
-        "good",
-        "bad",
-        "sad",
-        "tired",
-        "scared",
-        "anxious",
-        "nervous",
-        "worried",
-        "here",
-        "calling",
-        "sorry",
-        "happy",
-        "alone",
-        "bored",
-        "lonely",
-        "sure",
-        "nothing",
-        "sing",
-        "replay",
-        "stop",
-        "nope",
-        "yeah",
-        "please",
-        "cool",
-        "unsure",
-        "well",
-    }:
+    # "Working" or "studying" answers "what's going on tonight?", not "who are you?".
+    if not explicit and (word in NOT_NAMES or (word.endswith("ing") and len(word) > 5)):
         return ""
     return match[1].title()
 
@@ -171,6 +229,12 @@ class Director:
             )
         return None
 
+    @staticmethod
+    def open_up(s):
+        # Leaving WIND_DOWN would repeat the time warning and drop a pending save question.
+        if s.scene != "WIND_DOWN":
+            s.scene = "HANG"
+
     def finish(self, s, text="Catch you next time. Levi, signing off."):
         s.scene = "END"
         return Reply(text, end=True)
@@ -183,9 +247,13 @@ class Director:
         if not t:
             return Reply(self.kit.recovery)
         s.turns += 1
-        if re.search(
-            r"\b(forget me|delete my (data|memory)|forget everything|don't remember me)\b", t
-        ):
+        if CRISIS.search(t):
+            return Reply(
+                "I'm glad you told me. If you're in immediate danger, call local emergency services now. Can you reach someone you trust?"
+            )
+        if KEEP.search(t):
+            return Reply("Don't worry. I only clear your notes when you ask me to.")
+        if FORGET.search(t):
             try:
                 self.memory.forget(s.key)
             except sqlite3.Error:
@@ -194,21 +262,13 @@ class Director:
             s.topic_used = False
             s.concern_turns = 0
             s.history.clear()
-            s.scene = "HANG"
+            self.open_up(s)
             return Reply("I've cleared my notes about you. We can start fresh.")
-        if re.search(r"\b(kill myself|suicid\w*|end my life|hurt myself)\b", t):
-            return Reply(
-                "I'm glad you told me. If you're in immediate danger, call local emergency services now. Can you reach someone you trust?"
-            )
-        if re.search(
-            r"\b(?:i'm|i am|my age is) (?:only )?(?:[1-9]|1[0-7]|a minor|under 18|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\b"
-            r"(?!\s*(?:minutes?|mins?|hours?|days?|weeks?|months?|miles?|seconds?|songs?|blocks?|points?)\b)",
-            t,
-        ):
+        if MINOR.search(t):
             return self.finish(
                 s, "Thanks for telling me. This line's for adults, so I'll sign off here."
             )
-        if re.search(r"\b(bye|goodbye|gotta go)\b", t) or (
+        if FAREWELL.search(t) or (
             re.search(r"\b(hang up|end the call)\b", t)
             and not re.search(r"don't|do not|please don't", t)
         ):
@@ -260,18 +320,12 @@ class Director:
                     pass
                 s.scene = "HANG"
                 s.topic_used = True
-                outcome = re.split(r"\b(?:but|actually)\b|[,;]", t)[-1].strip() or t
-                if re.search(
-                    r"\b(failed|bad(?:ly)?|awful|didn't (?:get|pass|make|win)|terrible|rough|rejected|not (?:good|well)|lost|bombed)\b",
-                    outcome,
-                ):
+                news = outcome(t)
+                if news == "bad":
                     return Reply(
                         "Oof, that's hard. Want to talk through the bit that stuck with you?"
                     )
-                if re.search(
-                    r"\b(got (?:it|the (?:part|job|role))|nailed it|went (?:well|great)|passed|won|aced it)\b",
-                    outcome,
-                ):
+                if news == "good":
                     return Reply("Oh, that deserves a chorus! Who did you tell first?")
                 return Reply(f"Give me one detail from that {s.topic} you want to hold onto.", True)
         name = introduction(text, s.scene == "CHECK_IN")
@@ -284,7 +338,7 @@ class Director:
         if changed:
             s.topic = topic
             s.topic_used = False
-            s.scene = "HANG"
+            self.open_up(s)
         if s.topic and (changed or re.search(r"\b(remember|ask me next time|follow up)\b", t)):
             if not s.persistent or re.search(r"\b(don't|do not|no thanks|never)\b", t):
                 return Reply(self.kit.topics[s.topic])

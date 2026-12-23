@@ -31,16 +31,29 @@ def stage_direction(kit: Kit, s: Session, plan: Reply):
     )
 
 
+# "I'm a virtual singer" is fine. "I'm a real person" and "I'm not a bot" are not.
+HUMAN_CLAIM = re.compile(
+    r"\b(?:(?:i'm|i am|as|being)(?: (?:just|only|really|actually|totally|also|still))*(?: an?)?"
+    r"(?: (?:real|actual|living|normal|regular|flesh[- ]and[- ]blood))*"
+    r" (?:human|person|man|woman|guy|girl|boy)\b"
+    r"|(?:i'm|i am)(?: \w+)? real(?=[.!?,]|$)"
+    r"|(?:i'm|i am) not (?:an? |some )?(?:ai|bot|robot|machine|computer|program|virtual)\b)",
+    re.IGNORECASE,
+)
+
+
 def allowed(line):
+    line = line.replace("’", "'")
     return (
         bool(line.strip())
         and len(line) <= 260
         and len(re.findall(r"[.!?]+", line)) <= 2
         and not re.search(
-            r"https?:|www\.|[\d#*<>{}\[\]\x60]|language model|as an ai|system prompt|i'm human|i am human|i (?:saved|deleted|remember)|i'll remember|i'll save|girlfriend|boyfriend|sexy|flirt",
-            line.replace("’", "'"),
+            r"https?:|www\.|[\d#*<>{}\[\]\x60]|language model|as an ai|system prompt|\bi(?:'ve| have)?(?: just| already)? (?:saved|deleted|remember)|i'll remember|i'll save|girlfriend|boyfriend|sexy|flirt",
+            line,
             re.IGNORECASE,
         )
+        and not HUMAN_CLAIM.search(line)
     )
 
 
@@ -65,6 +78,7 @@ class Gemini:
             "contents": contents,
             "generationConfig": {"maxOutputTokens": 256},
         }
+        finished = False
         async with self.client.stream(
             "POST", url, headers={"x-goog-api-key": self.key}, json=body
         ) as data:
@@ -74,9 +88,12 @@ class Gemini:
                     candidate = json.loads(line[5:])["candidates"][0]
                     if candidate.get("finishReason") not in (None, "STOP"):
                         raise ValueError("Incomplete or filtered generation")
+                    finished = finished or candidate.get("finishReason") == "STOP"
                     for part in candidate.get("content", {}).get("parts", []):
                         if not part.get("thought") and part.get("text"):
                             yield part["text"]
+        if not finished:
+            raise ValueError("The stream closed before the reply was complete")
 
 
 async def phrase(kit, s, plan, model=None, timeout=2.5):
