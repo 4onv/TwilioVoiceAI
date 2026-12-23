@@ -52,13 +52,7 @@ uv run python -m levi.preflight --public
 
 ## Monitor and recover
 
-| Signal | Operator action |
-| --- | --- |
-| Health unreachable or unexpected profile | Check the supervisor, working directory, environment and upstream port. Pause traffic if the wrong release is running. |
-| Busy despite HTTP 200 | Check for a TwiML `Reject`, the switch, active slots and daily count. A restart resets counters. Track provider usage independently. |
-| Many `fallback` or `guard` replies | Compare `source`, `first_model_ms` and `dispatch_ms` in the service logs. For a degraded demo, drain calls and restart with `LLM_PROFILE=fake`. |
-| Lost follow-up or failed save | Verify the persistent mount, permissions, free space and unchanged memory secret. Stop the memory demo until a synthetic save and redial pass. |
-| Delayed playback or missing sign-off | Compare relay speaker events with what the tester heard. Check socket timeouts and [playback handling](../api/websocket.md). |
+Watch `/health` and the `source`, `first_model_ms` and `dispatch_ms` log values. Symptoms and fixes: [runbook](../robustness/runbook.md#built-today-symptom-to-fix).
 
 ## Roll back
 

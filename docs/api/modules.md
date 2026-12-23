@@ -10,6 +10,9 @@ The backend is one Python package, `levi`.
 | `levi/memory.py` | Saves caller profiles in SQLite | `Memory`, `MemoryPort`, `caller_key()` |
 | `levi/config.py` | Loads and checks settings | `Settings` |
 | `levi/sim.py` | Text simulator | `python -m levi.sim` |
+| `levi/preflight.py` | Checks local settings. `--public` exercises a trusted endpoint with a synthetic caller. `--model` makes one Gemini request. | `python -m levi.preflight` |
+| `examples/` | A Python `/state` reader and a local relay benchmark | `python -m examples.state_feed`, `python -m examples.benchmark` |
+| `frontend/` | The Booth: shared contract (`shared/`), Node server (`server/`) and React UI (`web/`). It is not part of the Python package. | `npm run dev` in `frontend/` |
 
 The server and simulator use the same director, memory and phrasing code.
 

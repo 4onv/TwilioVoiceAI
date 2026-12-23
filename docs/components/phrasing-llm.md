@@ -1,5 +1,7 @@
 # Phrasing LLM adapter
 
+> **Status: partly built.** `levi/voice.py` supports scripted lines and Gemini only, with an output filter and a fallback to the script. There is no second provider.
+
 ## 1. Purpose
 Sends a stage direction plus recent history to a language model and streams back Levi's spoken reply (with audio tags) and any proposed tool calls. The provider sits behind one interface.
 

@@ -1,5 +1,7 @@
 # Audio store
 
+> **Status: not built.**
+
 ## 1. Purpose
 Saves generated audio files and serves them over HTTPS at unguessable URLs that Conversation Relay's `play` message can fetch.
 

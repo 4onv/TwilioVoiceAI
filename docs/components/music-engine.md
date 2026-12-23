@@ -1,5 +1,7 @@
 # Music engine (optional, T2)
 
+> **Status: not built.** Music generation is deferred.
+
 ## 1. Purpose
 Turns an approved hook into a produced track with music and vocals, behind a `MusicPort` with swappable adapters: `elevenlabs` (paid), `none` (free profile), and `cache` (replay).
 

@@ -1,4 +1,4 @@
-# Horizon’s frontend integration
+# Frontend integration
 
 Use `/state` to show what Levi is doing. Twilio owns `/ws` for the phone conversation. The current feed is read-only and covers **all connected calls**. It cannot start a call, send a prompt or identify which browser belongs to a caller.
 
@@ -14,7 +14,7 @@ npm run dev
 
 Open [The Booth](http://127.0.0.1:5173). In **Demo**, choose **Remembered Follow-Up** and press **Run scenario**. Watch for a hangup and a second call in Follow Up. The scenario replays synthetic states. Use [the simulator](../getting-started/try-it.md) to check actual dialogue and memory.
 
-**Live** mode subscribes to the Python gateway through a local Node service. Follow the [dashboard setup](https://github.com/4onv/TwilioVoiceAI/blob/codex/levi-backend/frontend/README.md) to configure the private token. Live refers to the event feed. A synthetic call can also drive that feed.
+**Live** mode subscribes to the Python gateway through a local Node service. Follow the dashboard setup in `frontend/README.md` in the repository to configure the private token. Live refers to the event feed. A synthetic call can also drive that feed.
 
 ## Try the Python reader without credentials
 

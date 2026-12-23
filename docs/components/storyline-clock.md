@@ -1,5 +1,7 @@
 # Storyline clock
 
+> **Status: not built.** No dated storyline is loaded.
+
 ## 1. Purpose
 Returns the beats of Levi's own story that are "current" for today's real date, from `storyline.yaml`, so that his life moves forward between calls.
 

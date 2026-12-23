@@ -69,6 +69,6 @@ Use the [first phone call checklist](docs/getting-started/first-call.md). Run `u
 
 - **Character** — Edit [Levi’s starter lines](personas/levi.yaml) and [dialogue cases](tests/transcripts.yaml). The biography and wording are provisional. The first review needs a career detail, daily habit, personality trait, two greetings and one recovery line.
 - **Backend** — See the [call lifecycle and trade-offs](docs/architecture.md), [director](levi/director.py) and [provider](levi/voice.py).
-- **Frontend** — Connect a trusted server to the [read-only status stream](docs/architecture.md#frontend-contract). The public browser should never receive the shared secret.
+- **Frontend** — [The Booth](frontend/README.md) is the local, loopback-only dashboard for the read-only [`/state` stream](docs/architecture.md#frontend-contract). To build your own viewer, see [frontend integration](docs/guides/frontend.md). The public browser should never receive the shared secret.
 
 Before submission, confirm the team’s open-source license, live judge access and the other [Devpost requirements](https://twilio.devpost.com/).

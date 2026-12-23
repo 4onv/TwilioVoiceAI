@@ -37,6 +37,7 @@ export default withMermaid({
     sidebar: [
       { text: "Home", link: "/" },
       { text: "The Brief", link: "/brief" },
+      { text: "Why Levi", link: "/about" },
       {
         text: "Start Here",
         items: [
@@ -81,10 +82,8 @@ export default withMermaid({
         text: "Architecture",
         items: [
           { text: "System overview", link: "/architecture/overview" },
-          { text: "A live call, step by step", link: "/architecture/live-call" },
           { text: "Conversation state machine", link: "/architecture/state-machine" },
           { text: "Memory", link: "/architecture/memory" },
-          { text: "Local dev topology", link: "/architecture/local-topology" },
         ],
       },
       {

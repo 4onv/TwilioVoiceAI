@@ -14,3 +14,5 @@
 | [005](005-hosting.md) | Laptop + ngrok for dev; always-on small host for demo and judging | Proposed (host after spike S4) | Low |
 | [006](006-music-tiers.md) | T0/T1 always; T2 only in `paid` profile, via `MusicPort` | Proposed (budget after team vote) | Low |
 | [007](007-identity-and-vibe.md) | Self-aware virtual artist; caller-chosen vibe dial | **Accepted** (team Q&A, 2026-12-14) | Medium |
+
+Each ADR ends with an **As built** note. Where it differs from the decision, the code is the truth and the ADR is the plan. Status changes need a team decision ([protocol](../team/decision-protocol.md)).

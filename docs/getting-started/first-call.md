@@ -72,11 +72,4 @@ Restore the original number handler, URL and method. Set `KILL_SWITCH=true`, res
 
 ## If a check fails
 
-| Symptom | What to inspect |
-| --- | --- |
-| Local check blocked | Check the variable names, secret lengths and profile in [configuration](../api/config.md). |
-| Public check receives 403 | Verify both processes use the same origin and token. Check that the proxy keeps the signature header and does not rewrite the path. |
-| HTTPS works but the socket fails | Check WSS upgrades on `/ws`, a single worker, and the same origin through the tunnel. |
-| Busy signal | Check the kill switch, concurrent slots and daily limits. |
-| Synthetic test passes but the number fails | Check the number's voice routing, account token, onboarding and Twilio's call debugger privately. |
-| Caller hears a generic line | Inspect `source` and timing in the server log. `dispatch_ms` measures time to send text. Measure actual speech delay by ear. |
+See [runbook: symptom to fix](../robustness/runbook.md#built-today-symptom-to-fix).

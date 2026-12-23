@@ -1,5 +1,7 @@
 # System overview
 
+> **Target design.** This page describes the plan, not the prototype. For what runs today, see [Built today vs target](../api/index.md#built-today-vs-target) and the [call lifecycle](../architecture.md).
+
 **Why you should care:** with four people building in parallel, the cheapest bug to fix is the one prevented by a clear boundary. This page answers one question for every part of the system: *whose job is this?*
 
 ## Invariants
@@ -159,6 +161,8 @@ flowchart TB
 | **D: Platform, voice & judge experience** | [Voice entry](../components/voice-entry.md), [Conversation Relay session](../components/conversation-relay.md), [Audio store](../components/audio-store.md), [Cost guard](../components/cost-guard.md), [Browser call page](../components/browser-call-page.md), [Config & secrets](../components/config-secrets.md), hosting, demo video |
 
 ## Proposed repository layout
+
+This is the target layout. Today the code is the `levi/` package, `tests/`, `examples/` and `frontend/`, with one persona file at `personas/levi.yaml`.
 
 ```text
 app/

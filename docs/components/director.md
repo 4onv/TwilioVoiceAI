@@ -1,5 +1,7 @@
 # Conversation director
 
+> **Status: partly built.** `levi/director.py` has six scenes and rule-ordered intents. `HOOK`, `REPLAY` and `TRACK` do not exist. See the [Modules reference](../api/modules.md#director).
+
 ## 1. Purpose
 The state machine that runs a call. It picks the scene and the goal of each turn, approves or rejects the LLM's proposed actions, enforces time caps, and guarantees the [win condition](../architecture/state-machine.md#win-condition).
 

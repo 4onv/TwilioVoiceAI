@@ -1,9 +1,32 @@
-# Failure & recovery runbook
+# Failure and recovery runbook
 
-**Why you should care:** the Design criterion explicitly rewards "graceful handling of errors" ([rules](https://twilio.devpost.com/rules)). Judges will create failures on purpose: talking over him, going silent, asking nonsense, trying to jailbreak. Every failure below has a **detection signal → system action → recovery line in Levi's voice → escalation**. Recovery lines live in `personas/levi/lines/recovery.yaml` and `lines/boundaries.yaml` and rotate like any other line.
+The one place for "something is wrong". Part 1 is **built**: symptoms you can hit today and what to do. Part 2 is the **target** design for judging, with a recovery line and an escalation for each failure.
 
-!!! newhere "New here? How to use this page"
-    During development, use it as a checklist: each row needs a test. During judging (Feb 4–16), it's the on-call guide. Find the symptom, do the escalation.
+**On this page:** [Built today: symptom to fix](#built-today-symptom-to-fix) · [Recovery decision trees](#recovery-decision-trees) · [Failure taxonomy](#failure-taxonomy) · [Time-to-recover targets](#time-to-recover-targets) · [On-call during judging](#on-call-during-judging-feb-4-16)
+
+## Built today: symptom to fix
+
+Find the symptom, check the cause, apply the fix. Log values to read: `source`, `first_model_ms`, `dispatch_ms`. `/health` shows `voice_enabled` and `profile`.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Server won't start: "Voice requires a public HTTPS origin…" | `KILL_SWITCH=false` with a missing or short value | Set `PUBLIC_BASE_URL`, `TWILIO_AUTH_TOKEN` and a 32+ character `MEMORY_SECRET`. See [config](../api/config.md). |
+| Preflight says `BLOCKED` | Incomplete or invalid settings | Fix the named setting and rerun `uv run python -m levi.preflight`. |
+| "Application error" at once | Webhook points at an old tunnel address | Update the webhook and `PUBLIC_BASE_URL`, restart. |
+| 403 on `/voice` (also `--public` check) | Signature checked against the wrong URL or token | Make `PUBLIC_BASE_URL` match the public origin exactly. Check the auth token. Make sure the proxy keeps the signature header and doesn't rewrite or redirect `/voice`, `/voice/after` or `/ws`. |
+| HTTPS works, socket fails, or silence after connect | `/ws` upgrade refused, several workers, or the tunnel is down | Allow WebSocket upgrades. Run one worker. Read the server output. |
+| Busy signal | Kill switch on, 6 calls per number per day, or 3 calls active | Check `/health` and the limits. A restart resets counters. |
+| Synthetic checks pass but the number fails | Number routing, account token or Conversation Relay onboarding | Check them in Twilio privately, including the call debugger. |
+| Generic or scripted-sounding replies; many `fallback` or `guard` | Model failed, timed out (2.5 s) or was rejected | Compare `source` and `first_model_ms`. To keep a demo going, drain calls and restart with `LLM_PROFILE=fake`. |
+| Follow-up lost or save failed | Database path not persistent or writable, or `MEMORY_SECRET` changed | Check the mount, permissions and free space. Stop the memory demo until a synthetic save and redial pass. |
+| Delayed playback or missing sign-off | Relay playback events or socket timeouts | Compare what the tester heard with the relay events. See [playback handling](../api/websocket.md). |
+| Health unreachable or wrong profile | Supervisor, working directory, environment or port | Fix it. Pause traffic if the wrong release is running. |
+
+Emergency stop: set `KILL_SWITCH=true` and restart. This drops every live call. Rollback steps are in [deployment](../guides/deployment.md#roll-back).
+
+## Part 2: target design
+
+The sections below are the plan. Recovery lines live in the draft kit (`lines/recovery.yaml`, `lines/boundaries.yaml`). Most failures here are **not built**; the prototype handles silence, reconnect, under-18, self-harm, busy signal, kill switch and caps (see [Built today vs target](../api/index.md#built-today-vs-target)). Use it as a checklist: each row needs a test.
 
 ## Recovery decision trees
 

@@ -32,3 +32,6 @@ Remembering callers is central to Track 2 and to the brief ("perform the same so
 
 ## Reversal cost
 **Low.** A different store is another `MemoryPort` adapter, validated by the shared contract tests. About 1–2 dev-days.
+
+## As built (Dec 21)
+Implemented in `levi/memory.py`: SQLite behind `MemoryPort`, keyed by `HMAC-SHA256(MEMORY_SECRET, phone number)`, with forget-me. The prototype stores only a first name and one topic in a `profiles` table. Facts, open loops, hooks and seen items are not built. Ready to ratify.

@@ -28,3 +28,6 @@
 
 ## Reversal cost
 **Low.** The app is a stateless container plus a data folder, so moving hosts means copying the folder and re-pointing DNS (about 1 hour).
+
+## As built (Dec 21)
+Only the local path exists: `make dev` plus a tunnel. No demo host has been chosen (spike S4 is scheduled for week 2). See the [deployment guide](../guides/deployment.md).

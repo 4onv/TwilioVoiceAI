@@ -1,5 +1,7 @@
 # Conversation Relay session
 
+> **Status: built on our side, unverified on a real call.** Twilio hosts this layer. We return the TwiML and handle `/ws` messages. Only simulated-Twilio tests exist.
+
 ## 1. Purpose
 Twilio's managed voice layer. It turns caller speech into text, turns Levi's text into his ElevenLabs voice, detects turn ends, and handles barge-in ([docs](https://www.twilio.com/docs/voice/conversationrelay)).
 

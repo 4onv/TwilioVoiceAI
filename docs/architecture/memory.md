@@ -1,5 +1,7 @@
 # Memory
 
+> **Target design.** This page describes the plan, not the prototype. For what runs today, see [Built today vs target](../api/index.md#built-today-vs-target) and the [call lifecycle](../architecture.md).
+
 **Why you should care:** "remembers past conversations" is a named Track 2 quality ([resources](https://twilio.devpost.com/resources)). It is also the single biggest reason anyone calls Levi twice. It's also where privacy mistakes happen, so the rules below are strict.
 
 !!! newhere "New here? Hashing a phone number"

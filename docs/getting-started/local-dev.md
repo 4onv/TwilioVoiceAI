@@ -1,74 +1,75 @@
-# Run it locally (target: under 30 minutes)
+# Run it locally
 
-**Why you should care:** if a new teammate needs a senior person to get set up, that senior person is blocked too. This page is the only setup guide. If a step here fails, fix this page in the same PR as the fix.
+**Built.** Steps 1–4 need no account, API key or phone. If a step fails, fix this page in the same PR as the fix.
 
-Steps 1–3 need no account, API key or phone number.
+**On this page:** [Setup](#setup) · [Where things run](#where-things-run) · [Test ladder](#test-ladder) · [Docs and kit checks](#docs-and-kit-checks) · [Real call](#real-call)
 
-## 0. Prerequisites
+## Setup
 
-- `git`, `make` and [`uv`](https://docs.astral.sh/uv/getting-started/installation/). Python must be **3.11+**; `uv` can install it for you.
-- For the docs site: [Node.js](https://nodejs.org/) 18 or newer. CI uses 22.
-- For a real call (step 6): an [ngrok](https://ngrok.com/) account with its CLI signed in, and access to the team's Twilio project. Ask Lane D to invite you. **Do not buy your own number.** We share one dev number to save credit.
-
-!!! newhere "New here? What's ngrok?"
-    Twilio lives on the internet; your laptop doesn't. ngrok gives your laptop a temporary public web address, so Twilio can reach the server running on it.
-
-## 1. Clone and install
+Needs `git`, `make`, [`uv`](https://docs.astral.sh/uv/getting-started/installation/) (Python 3.11+, uv can install it) and Node 22 for the docs and The Booth.
 
 ```bash
-git clone https://github.com/4onv/TwilioVoiceAI.git levi
-cd levi
-uv sync --locked           # creates .venv with app + dev dependencies
+git clone https://github.com/4onv/TwilioVoiceAI.git levi && cd levi
+uv sync --locked                                   # app + dev dependencies
+uv run python -m levi.sim --caller sam --db :memory:   # talk to Levi in text
+make check                                         # ruff, format check, all tests
 ```
 
-## 2. Talk to Levi in text, for free
+In the simulator: give a name and "I have an audition tomorrow", say yes to the save question, `/call` to redial (he asks about the audition), `/quit` to exit. `make sim CALLER=sam` keeps profiles in `simulation.sqlite`. Use made-up names. Run `make check` before every push.
+
+## Where things run
+
+```mermaid
+flowchart LR
+  subgraph Laptop
+    sim[Simulator<br/>text only]
+    app[FastAPI :8080<br/>/voice /ws /state]
+    db[(SQLite +<br/>personas/levi.yaml)]
+    booth[The Booth<br/>:5173]
+    sim --> app
+    app --> db
+    app -->|/state| booth
+  end
+  app <-->|webhook + wss| tunnel[Tunnel] <--> cr[Twilio<br/>Conversation Relay]
+  phone([Phone]) --> cr
+  app -.optional.-> llm[Gemini]
+```
+
+- The simulator and the server share one director. Neither needs Twilio.
+- Twilio can't reach your laptop, so a real call needs an HTTPS tunnel (`ngrok http 8080 --inspect=false`) or a team host.
+- `make dev` runs the server on `127.0.0.1:8080`. Run **one** worker only.
+
+## Test ladder
+
+Climb only when the rung below passes. Hang up when the thing you were checking works.
+
+| Rung | Checks | Run | Cost |
+|---|---|---|---|
+| 1. Tests | Director, memory, gateway, storage | `make check` | $0 |
+| 2. Simulator | Dialogue, consent, memory, forget-me | `make sim`, `make sim-suite` | $0 |
+| 3. Loopback | Signed HTTP and WebSocket against a local server | included in `make check`; `uv run python -m levi.preflight --public` against your own host | $0 |
+| 4. Real call | Audio, interruption timing, sign-off | [First phone call](first-call.md) | Twilio credit |
+
+Only rung 4 tests sound and timing.
+
+## Docs and kit checks
 
 ```bash
-uv run python -m levi.sim --caller sam --db :memory:
+npm --prefix docs ci && make docs        # http://127.0.0.1:5173
+make docs-build                          # fails on dead links
+cd frontend && npm ci && npm run dev     # The Booth, same port: stop the docs first
 ```
 
-Tell him your name and that you have an audition tomorrow, then say yes when he asks to save it. Type `/call` to redial: he should ask how the audition went. `/quit` exits.
-
-`make sim CALLER=sam` does the same but keeps profiles in `simulation.sqlite` between runs. Use made-up names and stories.
-
-## 3. Run the checks
-
-```bash
-make check                 # lint, formatting and the full test suite
-make sim-suite             # only the conversation tests
-```
-
-Run `make check` before every push.
-
-## 4. Preview the docs
-
-```bash
-npm --prefix docs ci       # first time only
-make docs                  # open http://127.0.0.1:5173
-make docs-build            # production build; fails on links to missing pages
-```
-
-## 5. Check the draft persona kit (optional)
-
-The [persona kit](../concept/persona-kit.md) and its [regression transcripts](../feedback/regression-suite.md) are drafts. The prototype does not load them yet, but you can validate them:
+The draft persona kit is not loaded by the code but can be validated:
 
 ```bash
 cd docs/proposed_architecture
 uv run --no-project --with pyyaml --with jsonschema python scripts/kit_check.py
 uv run --no-project --with pyyaml python scripts/transcripts_check.py
-cd ../..
 ```
 
-## 6. Place a real call
+## Real call
 
-Follow the [first phone call checklist](first-call.md). Start with the local configuration check, then verify HTTPS and WSS before changing the shared number. Test the live model separately so scripted replies cannot mask a failed connection.
+Follow [First phone call](first-call.md). Use the team's shared number; don't buy your own. Ask the account owner for access. If the tunnel address changes, update both `PUBLIC_BASE_URL` and the number's voice webhook. The signature is checked against the public URL, never `localhost`.
 
-## Troubleshooting
-
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| Server won't start: "Voice requires a public HTTPS origin…" | `KILL_SWITCH=false` with a missing or short value | Set `PUBLIC_BASE_URL`, `TWILIO_AUTH_TOKEN` and a 32+ character `MEMORY_SECRET` |
-| Call says "application error" immediately | The webhook points at an old ngrok address | Update the webhook and `PUBLIC_BASE_URL`, then restart |
-| 403 on `/voice` | Signature checked against the wrong URL or token | Make `PUBLIC_BASE_URL` match the ngrok address exactly, and check the auth token |
-| Busy signal | `KILL_SWITCH=true`, the daily limit (6 calls per number) or 3 calls already active | Check `/health`, then the limits in `.env` |
-| Call connects, then silence | `/ws` refused or failed | Read the server output, and confirm the tunnel still runs |
+Anything that goes wrong: [runbook, "Built today: symptom to fix"](../robustness/runbook.md#built-today-symptom-to-fix).

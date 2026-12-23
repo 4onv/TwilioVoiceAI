@@ -1,5 +1,7 @@
 # Boundary guard
 
+> **Status: partly built.** Regex rules in the director handle forget-me, self-harm, under-18 and rule-changing, and `allowed()` filters model output. There is no classifier and no separate guard module.
+
 ## 1. Purpose
 Enforces Levi's [hard boundaries](../concept/character-bible.md#hard-boundaries) **in code**. A *pre-check* classifies the caller's input; a *post-check* inspects Levi's output before it's spoken. Every verdict maps to an in-voice line.
 

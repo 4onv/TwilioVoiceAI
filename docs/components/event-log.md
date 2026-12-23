@@ -1,5 +1,7 @@
 # Event log & transcripts
 
+> **Status: not built.** Only the `/state` feed and server log lines exist. See the [WebSocket reference](../api/websocket.md).
+
 ## 1. Purpose
 Records every meaningful event of every call (turns, timings, scenes, guard verdicts, tool calls, errors, cost) as structured JSON lines, plus a readable transcript per call.
 

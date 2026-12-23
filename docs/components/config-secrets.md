@@ -1,5 +1,7 @@
 # Config & secrets
 
+> **Status: partly built.** `Settings` in `levi/config.py` validates the environment at startup. `PERSONA_ID`, `PERSONA_MODE` and `BUDGET_PROFILE` are not settings yet. See the [configuration reference](../api/config.md).
+
 ## 1. Purpose
 Loads every setting from environment variables (validated at startup), keeps secrets out of git, and makes each swappable layer (persona, mode, LLM, music, voice) a single setting.
 

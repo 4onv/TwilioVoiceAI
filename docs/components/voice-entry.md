@@ -1,5 +1,7 @@
 # Voice entry & webhook
 
+> **Status: partly built.** `POST /voice` checks the Twilio signature, applies the kill switch and call limits, and returns TwiML (`levi/server.py`). A closed line gets a busy signal, not an in-character message.
+
 ## 1. Purpose
 Answers incoming calls on our Twilio number, checks the request is genuine and allowed, and returns TwiML that connects the call to Conversation Relay. Otherwise it returns a polite "studio's closed."
 
