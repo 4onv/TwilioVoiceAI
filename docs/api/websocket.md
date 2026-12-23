@@ -40,7 +40,7 @@ also send `"connectionType": "reconnect"`.
 | `interrupt` | `utteranceUntilInterrupt` | Stops the current reply, keeps only what the caller heard, and cancels any unanswered save question. |
 | `dtmf` | `digit` | `0` ends the call with a sign-off. Other digits are ignored. |
 | `error` | None | Cancels pending consent. One recovery reply is allowed. A second error without a new caller turn ends the relay. |
-| `info` | `name`, `value` | Boolean `agentSpeaking` notifications update playback state. Speaker activity resets the silence timer. |
+| `info` | `name`, `value` | Boolean `agentSpeaking` notifications update playback state. `clientSpeaking` pauses the silence and wind-down timers until the caller stops, for up to 60 seconds without another speaker event. Speaker activity resets the silence timer. |
 
 Other types are ignored. Invalid JSON, or a final `prompt` whose `voicePrompt` is not a
 string, closes the socket with `1008`. During sign-off the server still processes playback notifications but ignores new prompts and interruptions.
@@ -56,11 +56,17 @@ string, closes the socket with `1008`. During sign-off the server still processe
 
 The sign-off is sent with `"interruptible": false`.
 
-**`end`** follows the sign-off playback start and stop notifications, with a six-second fallback when notifications are missing. Verify both by ear on the first live call.
+**`end`** follows the sign-off playback start and stop notifications. If playback is never reported, the server waits 6 seconds. If it starts but never stops, the server waits up to 12 seconds more. Verify both by ear on the first live call.
 
 ```json
 { "type": "end", "handoffData": "{\"reason\": \"signoff\"}" }
 ```
+
+### When a "yes" counts
+
+A save is accepted only after the whole question has been played, meaning `agentSpeaking` went to
+`true` and back to `false`. If this connection has reported no speaker events at all, the answer
+must arrive at least 2 seconds after the question was sent. An earlier "yes" saves nothing.
 
 ### Timers
 
@@ -156,8 +162,8 @@ stateDiagram-v2
   resumed --> disconnected: /ws drops again
 
   listening --> ended: sign-off playback completed (signoff)
-  sent --> ended: 6 s sign-off timeout (signoff)
-  speaking --> ended: 6 s sign-off timeout (signoff)
+  sent --> ended: 6 s without playback (signoff)
+  speaking --> ended: sign-off playback never stops (signoff)
   disconnected --> ended: 12 s timeout (expired) or /voice/after (hangup)
   ended --> [*]
 

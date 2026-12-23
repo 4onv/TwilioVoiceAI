@@ -297,6 +297,13 @@ async def run_loopback() -> None:
                             json.dumps({"type": "info", "name": "agentSpeaking", "value": "false"})
                         )
                         assert "save" in await turn(ws1, "Call me Sam. My audition is tomorrow.")
+                        # Consent counts only after the whole question has been played.
+                        for value in ("true", "false"):
+                            await ws1.send(
+                                json.dumps(
+                                    {"type": "info", "name": "agentSpeaking", "value": value}
+                                )
+                            )
                         assert "next time" in await turn(ws1, "Yes, please.")
 
                         # Trigger barge-in interrupt -> expect "listening" on BFF SSE

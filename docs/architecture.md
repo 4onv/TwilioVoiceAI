@@ -19,7 +19,7 @@ The test of the design: one caller shares an upcoming event, opts in, calls back
 | Phrase | Gemini (optional) | Buffer and check the whole reply, then send it. On timeout (2.5 s), bad output or rejection, send the director's own line. |
 | Interrupt | `interrupt` | Cancel phrasing, keep only the heard part of the last reply, drop any pending save question. |
 | Resume | New `/ws` for the same call | Session survives 12 s, ticket checked again. A restart loses active sessions. |
-| End | Goodbye, keypad 0, two silences or time cap | Send the sign-off, wait for playback to finish or 6 s, send `end`. `POST /voice/after` frees the slot. |
+| End | Goodbye, keypad 0, two silences or time cap | Send the sign-off, wait for playback to finish (6 s for it to start, then up to 12 s more), send `end`. `POST /voice/after` frees the slot. |
 
 Wire details: [HTTP](api/http.md) and [WebSocket](api/websocket.md).
 

@@ -27,7 +27,7 @@ Code wins over docs. `docs/api/index.md` → "Built today vs target" is the stat
 |---|---|---|
 | `levi/` | `server.py`, `director.py`, `voice.py`, `memory.py`, `config.py`, `sim.py`, `preflight.py` | Built |
 | `personas/levi.yaml` | The one persona file the code loads | Built |
-| `tests/` | `test_engine.py` (+ `transcripts.yaml`), `test_gateway.py`, `test_storage.py`, `test_loopback.py` | Built |
+| `tests/` | `test_engine.py` (+ `transcripts.yaml`), `test_gateway.py`, `test_storage.py`, `test_cli.py`, `test_loopback.py` | Built |
 | `examples/` | `/state` reader, local benchmark | Built |
 | `frontend/` | The Booth: `shared/`, `server/`, `web/` | Built, loopback only |
 | `docs/` | VitePress handbook | Mixed |
@@ -38,7 +38,7 @@ Code wins over docs. `docs/api/index.md` → "Built today vs target" is the stat
 
 ```sh
 uv sync --locked
-make check          # ruff, format check, pytest (47 tests)
+make check          # ruff, format check, pytest (179 tests)
 make sim            # text simulator
 make dev            # gateway on 127.0.0.1:8080, one worker only
 make docs-build     # fails on dead links
@@ -92,7 +92,7 @@ Operational pages open with: title, a one-line **Built** or **Target** label, an
 - `docs/architecture/*`: a "Target design" banner.
 - `docs/adr/*`: an "As built" section. Status changes need a team decision.
 
-Counts: 22 runnable scenarios (`tests/transcripts.yaml`), 29 draft transcripts (`docs/proposed_architecture/tests/transcripts/`), 47 pytest cases.
+Counts: 22 runnable scenarios (`tests/transcripts.yaml`), 29 draft transcripts (`docs/proposed_architecture/tests/transcripts/`), 179 pytest cases.
 
 ## Open documentation items
 

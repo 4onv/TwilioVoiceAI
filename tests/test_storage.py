@@ -112,3 +112,20 @@ def test_preflight_rejects_incomplete_generation(finish, capsys):
 
     asyncio.run(check())
     assert "do-not-print" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("ending", ["", 'data: {"candidates":[{"content":{}}]}\n\n'])
+def test_cut_off_generation_is_not_spoken(ending):
+    chunk = {"candidates": [{"content": {"parts": [{"text": "What did you mean by the"}]}}]}
+
+    def respond(request):
+        return httpx.Response(200, text="data: " + json.dumps(chunk) + "\n\n" + ending)
+
+    async def check():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+            s = Session("test")
+            s.remember("user", "Hi.")
+            out = await phrase(load_kit(), s, Reply("backup", True), Gemini(client, "m", "k"))
+            assert (out.text, out.source) == ("backup", "fallback")
+
+    asyncio.run(check())
