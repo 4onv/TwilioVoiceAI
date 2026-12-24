@@ -1,0 +1,21 @@
+name: levi
+
+services:
+  levi:
+    build: .
+    # Without a .env file, voice stays off and replies are scripted.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Overrides DATABASE in .env, so profiles always land in the volume.
+      DATABASE: /data/levi.sqlite
+    ports:
+      # This computer only. An HTTPS proxy or tunnel on the same host forwards to it.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - levi-data:/data
+    restart: unless-stopped
+
+volumes:
+  levi-data:

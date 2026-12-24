@@ -1,0 +1,9 @@
+# Allow only what the server needs, so .env and databases never enter the image.
+*
+!pyproject.toml
+!uv.lock
+!levi
+!personas
+**/__pycache__
+**/.env*
+**/*.sqlite*

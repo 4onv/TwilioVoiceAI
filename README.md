@@ -49,6 +49,8 @@ uv run uvicorn levi.server:create_app --factory --host 127.0.0.1 --port 8080 --w
 
 The last command serves [health status](http://127.0.0.1:8080/health). On systems with Make, use `make check`, `make sim`, `make sim-suite` and `make dev`. The test suite includes a real loopback HTTP and WebSocket server with a simulated Twilio client. No tunnel is opened.
 
+With Docker, `docker compose up` starts the same server without uv. See [Run with Docker Compose](docs/guides/deployment.md#run-with-docker-compose).
+
 ## Documentation site
 
 The team handbook (architecture, character, ADRs) and the [existing API reference](docs/api/index.md) live in [`docs/`](docs/index.md) as a VitePress site:
