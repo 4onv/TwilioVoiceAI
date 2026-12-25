@@ -2,7 +2,36 @@
 
 This is a deployment procedure for a supervised test window. GitHub Pages publishes the handbook. The team still needs a separate running Python service for calls. Keep the shared number on its current handler until the checks below pass.
 
-## Prepare one host
+## Run with Docker Compose
+
+**Built.** This works on a laptop or on any host with Docker Compose 2.24 or newer.
+
+```sh
+docker compose up --build --detach --wait   # start Levi
+curl http://127.0.0.1:8080/health           # voice_enabled is false until you turn it on
+docker compose exec levi python -m levi.sim --caller sam --db :memory:   # talk to him in text
+docker compose down                         # stop him and keep saved memory
+```
+
+No `.env` file is needed to start. Voice stays off and replies are scripted.
+
+To take calls on a host:
+
+1. Copy `.env.example` to `.env` beside `compose.yaml` and make it readable only by you (`chmod 600 .env`). Fill in the [settings below](#settings-for-the-first-release). Skip `DATABASE`: Compose always uses `/data/levi.sqlite`, in the `levi-data` volume.
+2. Run `docker compose up --build --detach --wait` after every change to `.env` or the code. `docker compose restart` does **not** read a changed `.env`.
+3. Set up [HTTPS and WSS](#route-https-and-wss). The port is open only on the host itself, so a proxy must run on the same host.
+4. Run the checks before switching traffic, with `docker compose exec levi` in place of `uv run`:
+
+```sh
+docker compose exec levi python -m levi.preflight
+docker compose exec levi python -m levi.preflight --public
+```
+
+- **Memory:** replacing the container keeps saved profiles. `docker compose down --volumes` deletes all of them.
+- **One copy only:** don't use `--scale`. Live calls are kept in one process, and replacing the container drops them.
+- **Roll back:** check out the last good commit and run the command in step 2 again. Keep the same `MEMORY_SECRET`.
+
+## Prepare one host without Docker
 
 1. Choose an always-on host with Python 3.11 or newer, uv, a dedicated HTTPS origin and a persistent writable directory. Keep one replica and **one worker**. The admission ticket, call state, observer queues and daily counters live in one process. Two workers can split the webhook and its matching socket.
 2. Check out a reviewed commit in a new release directory. Record the commit, previous release path and current number configuration privately. Run `uv sync --locked` and the [regression suite](testing.md) there.

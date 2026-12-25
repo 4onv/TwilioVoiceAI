@@ -16,6 +16,12 @@ The backend is one Python package, `levi`.
 
 The server and simulator use the same director, memory and phrasing code.
 
+## Character dialogue
+
+The director reads short spoken replies from `stories` and `people` in `personas/levi.yaml`. The longer biography provides context for optional phrasing. The detailed family notes are writing references. Scripted questions about a character use only the approved spoken lines.
+
+Try “What are you working on?”, “Yeah!” and “Tell me more.” A bare yes advances a story only after an invitation. A new topic replaces that invitation. Only the separate save question can authorize storage.
+
 ## Simulator
 
 Talk to Levi in your terminal, with no phone or account:

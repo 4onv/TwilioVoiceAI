@@ -24,7 +24,7 @@ The defaults are safe for local work: voice is off and replies are scripted.
 | Variable | Default | Purpose |
 |---|---|---|
 | `MEMORY_SECRET` | empty | **Secret.** Turns phone numbers into pseudonymous keys. Changing it disconnects every saved profile from its caller. |
-| `DATABASE` | `levi.sqlite` | SQLite file for saved profiles |
+| `DATABASE` | `levi.sqlite` | SQLite file for saved profiles. Docker Compose always uses `/data/levi.sqlite`. |
 | `STATE_TOKEN` | empty | **Secret.** Token for [`/state`](websocket.md#ws-state-the-dashboard-feed). Empty turns the feed off. |
 
 ## Limits

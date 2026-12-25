@@ -25,6 +25,47 @@ def test_transcript(case):
     store.db.close()
 
 
+def test_short_phone_dialogue():
+    kit = load_kit()
+    director = Director(None, kit)
+    for _ in kit.openers:
+        line = director.start(Session("guest", persistent=False)).text
+        assert all(word in line for word in ("Levi", "virtual", "adults"))
+        assert len(line.split()) <= 24
+    for lines in kit.stories.model_dump().values():
+        for line in lines:
+            assert len(line.split()) <= 24 and line.count("?") <= 1
+            assert allowed(line)
+
+
+@pytest.mark.parametrize("event", ["interrupt", "timeout", "forget", "silence", "no", "crisis"])
+def test_story_expires(event):
+    store = Memory(":memory:")
+    d = Director(store, load_kit())
+    s = Session("demo")
+    d.start(s)
+    assert "bridge" in d.on_caller_turn(s, "What are you working on?").text
+    if event == "interrupt":
+        s.interrupt("")
+    elif event == "timeout":
+        d.on_tick(s, s.last + 16)
+    else:
+        reply = d.on_caller_turn(
+            s,
+            {
+                "forget": "Forget me",
+                "silence": "",
+                "no": "No thanks",
+                "crisis": "I want to hurt myself",
+            }[event],
+        )
+        if event == "crisis":
+            assert "emergency services" in reply.text
+    assert "CodeNest" not in d.on_caller_turn(s, "Yes").text
+    assert store.get_profile("demo") is None
+    store.db.close()
+
+
 def test_timers():
     d = Director(Memory(":memory:"), load_kit())
     s = Session("demo")

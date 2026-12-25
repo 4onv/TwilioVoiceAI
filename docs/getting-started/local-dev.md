@@ -38,6 +38,7 @@ flowchart LR
 - The simulator and the server share one director. Neither needs Twilio.
 - Twilio can't reach your laptop, so a real call needs an HTTPS tunnel (`ngrok http 8080 --inspect=false`) or a team host.
 - `make dev` runs the server on `127.0.0.1:8080`. Run **one** worker only.
+- `docker compose up` runs the same server in a container, on the same port. Stop one before starting the other. See [Run with Docker Compose](../guides/deployment.md#run-with-docker-compose).
 
 ## Test ladder
 

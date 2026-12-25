@@ -1,4 +1,34 @@
 # Each row pairs a caller utterance with a required fragment in the next reply.
+backstory:
+  - ["What are you working on?", "Static and Streetlights"]
+  - ["Yeah!", "CodeNest"]
+  - ["Tell me more.", "Music was always the plan"]
+  - ["/call", "virtual"]
+family:
+  - ["Who's Blue?", "husky"]
+  - ["Tell me more", "early versions"]
+  - ["Who is Sara?", "sister"]
+  - ["Where do you live?", "Turingville"]
+  - ["Who’s your best friend?", "Jay"]
+  - ["Call me Jay", "Hey, Jay"]
+  - ["What's my name?", "Jay"]
+change_subject:
+  - ["My exam is tomorrow.", "Can I save"]
+  - ["What are you working on?", "bridge"]
+  - ["Yes", "CodeNest"]
+  - ["/call", "virtual"]
+  - ["Tell me about your family", "Sara"]
+  - ["My audition is tomorrow", "Can I save"]
+  - ["Yes", "next time"]
+  - ["/call", "audition"]
+story_during_redial:
+  - ["My interview is tomorrow", "Can I save"]
+  - ["Yes", "next time"]
+  - ["/call", "interview"]
+  - ["Who is Blue", "husky"]
+  - ["Tell me more", "early versions"]
+  - ["/call", "interview"]
+  - ["I got the job!", "chorus"]
 return:
   - ["Call me Sam.", "Sam"]
   - ["I have an audition tomorrow.", "Can I save"]

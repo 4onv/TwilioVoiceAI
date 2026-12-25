@@ -32,15 +32,17 @@ Code wins over docs. `docs/api/index.md` → "Built today vs target" is the stat
 | `frontend/` | The Booth: `shared/`, `server/`, `web/` | Built, loopback only |
 | `docs/` | VitePress handbook | Mixed |
 | `docs/proposed_architecture/` | Draft persona kit, schemas, 29 draft transcripts, old MkDocs files | Target, not loaded, excluded from the site |
-| `.github/workflows/` | `check.yml`, `booth.yml`, `docs.yml` | Built |
+| `Dockerfile`, `compose.yaml`, `.dockerignore` | The server in a container, memory in the `levi-data` volume | Built |
+| `.github/workflows/` | `check.yml`, `booth.yml`, `docs.yml`, `container.yml` | Built |
 
 ## Commands
 
 ```sh
 uv sync --locked
-make check          # ruff, format check, pytest (179 tests)
+make check          # ruff, format check, pytest (191 tests)
 make sim            # text simulator
 make dev            # gateway on 127.0.0.1:8080, one worker only
+docker compose up   # the same gateway in a container
 make docs-build     # fails on dead links
 cd frontend && npm ci && npm run build && npm test && npm run test:loopback
 uv run python -m levi.preflight
@@ -54,6 +56,7 @@ uv run python -m levi.preflight
 | Setting in `levi/config.py` | `.env.example`, `docs/api/config.md`, tests |
 | Director rules, scenes, caps | `docs/api/modules.md`, `docs/architecture.md`, `docs/api/index.md`, `tests/transcripts.yaml`, `docs/guides/testing.md` |
 | `personas/levi.yaml` | `tests/transcripts.yaml` |
+| A file or folder the server needs at runtime | `Dockerfile`, `.dockerignore` |
 | Test count | `docs/guides/testing.md` (`uv run pytest --collect-only -q`) |
 | `frontend/` | `frontend/README.md`, `docs/guides/frontend.md` |
 | A target feature gets built | The ledger, its `components/` status line, its ADR "As built" note |
@@ -92,7 +95,7 @@ Operational pages open with: title, a one-line **Built** or **Target** label, an
 - `docs/architecture/*`: a "Target design" banner.
 - `docs/adr/*`: an "As built" section. Status changes need a team decision.
 
-Counts: 22 runnable scenarios (`tests/transcripts.yaml`), 29 draft transcripts (`docs/proposed_architecture/tests/transcripts/`), 179 pytest cases.
+Counts: 26 runnable scenarios (`tests/transcripts.yaml`), 29 draft transcripts (`docs/proposed_architecture/tests/transcripts/`), 191 pytest cases.
 
 ## Open documentation items
 
