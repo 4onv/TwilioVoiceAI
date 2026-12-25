@@ -25,6 +25,8 @@ Wire details: [HTTP](api/http.md) and [WebSocket](api/websocket.md).
 
 ## Scenes
 
+A story stays within the current scene. Asking about Blue during a follow-up leaves the saved event open. An interruption, a reconnect, a relay error or the silence timer clears the invitation. A new call starts with no story in progress.
+
 ```mermaid
 stateDiagram-v2
     [*] --> OPEN

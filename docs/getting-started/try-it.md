@@ -10,7 +10,7 @@ import { withBase } from 'vitepress'
 
 <video controls playsinline preload="metadata" style="width:100%;height:auto" aria-label="Silent replay of Levi's scripted text conversation. A text walkthrough follows." :src="withBase('/levi-demo.webm')"></video>
 
-The silent replay shows text from the local simulator. It omits telephone audio and live model generation.
+The silent replay shows an earlier simulator greeting. It omits telephone audio and live model generation.
 
 ## Run it yourself
 
@@ -22,6 +22,8 @@ cd TwilioVoiceAI
 uv sync --locked
 uv run python -m levi.sim --caller rehearsal --db :memory:
 ```
+
+The default simulator uses a script. Try “What are you working on?”, “Yeah!” and “Tell me more.” Listen for the missing bridge, the coding job and the reason Levi changed careers. Ask “Who's Blue?” to change subjects. For optional live phrasing, follow the [model check](first-call.md#_5-test-live-phrasing-separately) before adding `--live`. That sends dialogue to Gemini and may use credit.
 
 Wait for the virtual singer’s greeting. Type each line separately in the same session.
 
