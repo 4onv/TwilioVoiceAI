@@ -360,7 +360,7 @@ def create_app(config=None, provider=None):
                     if not isinstance(text, str):
                         raise ValueError("prompt")
                     if s.pending and not question_heard():
-                        s.pending = False
+                        s.pending = ""
                     playback_done.clear()
                     sent_at = None
                     plan = director.on_caller_turn(s, text)

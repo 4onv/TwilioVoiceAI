@@ -46,7 +46,8 @@ Global exits (goodbye, forget me, safety) work in every scene. Defaults: nudge a
 ## Memory
 
 - **In a call:** short history, scene, optional first name, topic, pending save question and timers. The simulator and the gateway share one director. The simulator has no audio, timers or reconnects.
-- **Across calls:** one SQLite row per caller: `HMAC(MEMORY_SECRET, number)`, optional first name, one approved topic. Saved only after a spoken "yes". A new save replaces the old topic. Answering closes it, deferring keeps it, "forget me" deletes the row. No phone number or transcript is stored. Anonymous callers cannot save.
+- **Across calls:** the SQLite profile contains `HMAC(MEMORY_SECRET, number)`, optional first name, one approved topic. Saved only after a spoken "yes". A new save replaces the old topic. Answering closes it, deferring keeps it, "forget me" deletes both records. No phone number or transcript is stored. Anonymous callers cannot save.
+- **Open mic:** the current decision stays in the session. Only a separate yes after the full save question stores an ending ID in `shows`. The same playback check protects both kinds of consent. An interrupted or stale yes cannot save an ending or retire a personal follow-up.
 - **Limits:** caller ID is a weak identifier and can be spoofed or shared. A live model may see personal details. Keep this to controlled test numbers until retention, consent, log redaction and provider policies are reviewed.
 
 ## Frontend contract

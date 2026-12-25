@@ -38,6 +38,12 @@ Forget me.
 
 The second call should begin with Sam’s audition. The third should have a fresh greeting. Try “I got the part!” in a new run. Refuse the save request and redial to check that nothing carried over. Omit `--db :memory:` to keep synthetic profiles across launches in `simulation.sqlite`.
 
+## Rescue Levi's open mic
+
+Run the simulator again. Type **Start the show**. Levi's mic dies and the audience starts leaving. Choose **inside** or **outside**, then choose who gets the camera or how to win back the room. Ask **Who’s Sara?** or **What are my options?** along the way.
+
+Try **Go back** before saving. Once you approve an ending, type `/call` and ask **What happened next?** The four endings have different follow-ups. **What did you save?** lists saved categories. **Forget the show** removes just the ending. **Forget me** clears both the ending and the caller profile.
+
 ## Verify the backend
 
 ```sh

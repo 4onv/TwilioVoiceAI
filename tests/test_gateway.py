@@ -104,6 +104,31 @@ def skip_time(monkeypatch):
     return skip
 
 
+def test_show_consent_on_relay(client):
+    with connect(client) as ws:
+        ws.send_json(admit(client, "CA-stage"))
+        assert "virtual" in line(ws)
+        assert "inside or" in line(ws, "Start the show")
+        assert "camera" in line(ws, "outside")
+        assert "save" in line(ws, "Jay")
+        info(ws, "agentSpeaking", True)
+        ws.send_json({"type": "interrupt", "utteranceUntilInterrupt": "Jay"})
+        assert "next time" not in line(ws, "Yes")
+        store = client.app.state.director.memory
+        assert store.db.execute("SELECT * FROM shows").fetchall() == []
+        assert "save" in line(ws, "Save the show")
+        played(ws)
+        assert "next time" in line(ws, "Yes")
+        assert not saved(client)
+    post(client, "CA-stage", path="/voice/after")
+    with connect(client) as ws:
+        ws.send_json(admit(client, "CA-return"))
+        assert "EP cover" in line(ws)
+        assert "badge" in line(ws, "Tell me more")
+        assert "cleared" in line(ws, "Forget me")
+        assert store.db.execute("SELECT * FROM shows").fetchall() == []
+
+
 def test_story_on_relay(client):
     setup = admit(client, "CA-story")
     with connect(client) as ws:
