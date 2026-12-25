@@ -2,7 +2,26 @@
 
 **Why you should care:** six weeks includes the holidays, and Twilio won't fulfil promo codes from **Dec 23 to Jan 4** ([resources](https://twilio.devpost.com/resources)). The plan front-loads anything that needs Twilio and leaves a real buffer before the **Jan 25, 8:00 PM EST** deadline ([Devpost](https://twilio.devpost.com/)).
 
-## Timeline
+## M0 evidence
+
+**December 24, 2026.** These results reflect what the team can reproduce from the repository. Update them with a date and a sanitized result when a check runs.
+
+| Item | Evidence and next action |
+| --- | --- |
+| Promo | No confirmed request or award on record. Coordinate privately before applying. The [official rules](https://twilio.devpost.com/rules) allow one code per entrant. Requests close January 22 at noon Pacific. Codes expire January 25 at 5 p.m. Pacific. Keep account details and codes out of Git. |
+| S0 · real call | Not done in the recorded results. The [local rehearsal](../getting-started/first-call.md) covers signed messages and simulated calls. Phone routing, barge-in timing and audio still need a tester. |
+| S1 · singing and playback | Not done. The prototype answers song requests in speech. There is no phone audio rating. |
+| S2 · music latency | Not done. Defer pending a budget decision. Local message timing cannot establish audio latency. |
+| S3 · model comparison | Not done. A provider adapter and scripted fallback work locally. No comparative rating is recorded. |
+| Budget | No vote recorded. Keep rehearsals on `LLM_PROFILE=fake`. Confirm permission and a spending limit before live testing. |
+
+## Proposed scope for January 19
+
+Prioritize one complete phone conversation, an interruption, an opt-in and a meaningful return call. Rehearse deletion and caller isolation before demo recording. Hold the browser dialer, sung hooks and backing music for later unless the team revises this scope after the phone test.
+
+**Decisions for the team.** [ADRs 001–006](../adr/index.md) remain proposed. Keep ConversationRelay (001), SQLite (002) and the current scene transitions (004) for the rehearsal. Compare models (003) only after the scripted call passes. For hosting (005), test an always-on single worker with HTTPS, WebSockets and a persistent volume through February 16. Confirm cost and restart behavior before selecting a host. Keep spoken replies for the freeze vote (006). ADR 007 is accepted. The team still needs to agree on a repository license.
+
+## Original timeline
 
 ```mermaid
 gantt
@@ -11,7 +30,7 @@ gantt
   axisFormat %b %d
   section M0 Align & spike
   Docs + ADR ratification          :m0a, 2026-12-14, 4d
-  Request $25 promo code (by Dec 18!) :crit, m0b, 2026-12-14, 4d
+  Internal promo target (Dec 18) :crit, m0b, 2026-12-14, 4d
   Spikes S0–S3                      :m0c, 2026-12-15, 6d
   Budget profile vote               :milestone, 2026-12-20, 0d
   section M1 Skeleton (holiday-light)
@@ -49,7 +68,7 @@ gantt
 
 | Milestone | Dates | Exit criteria (all must be true) |
 |---|---|---|
-| **M0 Align & spike** | Dec 14–20 | ADR-001/002/004/007 accepted; promo code **requested by Dec 18** (each teammate may request one, which is useful insurance for A3); spikes done: **S0** Python starter call works on our number; **S1** TTS audio-tag singing + `play` of an MP3 heard on a real phone, with the team rating sung quality; **S2** music latency p50/p95 (only if leaning `paid`); **S3** LLM bake-off. Budget profile voted. **Status:** the repo records no outcome for the promo code, the spikes or the vote. Confirm with the team and write the results here. |
+| **M0 Align & spike** | Dec 14–20 | Incomplete. See [M0 evidence](#m0-evidence) for the credit request, S0–S3, budget and decision status. |
 | **M1 Skeleton** | Dec 21–27 | `make sim` talks to Levi through the real director with the fake LLM; the kit validates; 10 transcripts run in CI; `/ws` answers a browser call. **Status on Dec 21:** the simulator, director and fake LLM work and 22 scripted scenarios run in CI. The draft kit is not loaded yet and there is no browser call page. |
 | **M2 Remembers & sings** | Dec 28–Jan 3 | Returning callers get name + follow-up; hooks are written, sung, saved, and replayed identically; variety windows are enforced; guard v1 passes the J-series; hosting choice made (ADR-005). |
 | **M3 Prove it** | Jan 4–10 | All 29 draft transcripts (the [regression suite](../feedback/regression-suite.md)) in CI, once the harness can run them; runbook handlers each have a test; two dogfood sessions done; metrics reported. **Validation gate on Jan 10.** |

@@ -94,7 +94,7 @@ These cases ignore your private `.env`. They refuse unsafe settings, run the sim
 uv run pytest tests/test_loopback.py -v
 ```
 
-`test_loopback` starts Uvicorn on a temporary local port, runs the synthetic relay check and places three simulated calls. Expect a consented save, a personalized redial and a fresh greeting after deletion. If only this fails, check local socket access and the locked dependencies before changing dialogue.
+`uv run python -m tests.test_loopback` runs the same checks with a progress report. A temporary local Uvicorn server handles the signed interruption probe and four simulated calls. The first cuts off the consent question. The next starts fresh, allows playback to finish and consents. The third checks recall and deletes the note. The last verifies a fresh greeting and keypad exit. If only this fails, check local socket access and the locked dependencies before changing dialogue.
 
 ## Dashboard checks
 

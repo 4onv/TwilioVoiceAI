@@ -8,15 +8,18 @@ From the repository root, run the commands below in PowerShell or a Unix shell. 
 
 ```sh
 uv sync --locked
+uv run python -m tests.test_loopback
 uv run pytest -q
 uv run python -m levi.sim --caller rehearsal --db :memory:
 ```
 
-Try “Hi, I'm Avery”, “My audition is tomorrow”, “Yes, please”, then `/call`. Levi should ask Avery about the audition. Say “I got the part”, then “Forget me”. Use `/call` again to check for a fresh greeting. Type `/quit` to exit.
+The rehearsal prints a PASS line for each completed check. A failed check exits with an error. It uses temporary storage and never calls Twilio or Gemini. Treat all phone results as **untested** until you hear the real call.
+
+In the simulator, try “Hi, I'm Avery”, “My audition is tomorrow”, “Yes, please”, then `/call`. Levi should ask Avery about the audition. Say “I got the part”, then “Forget me”. Use `/call` again to check for a fresh greeting. Type `/quit` to exit.
 
 ## 2. Get the shared line ready
 
-- Ask the account owner to verify [Conversation Relay onboarding](https://www.twilio.com/docs/voice/conversationrelay/onboarding), including the AI/ML addendum, a voice-capable number and available credit. If this is a trial, check the caller is permitted. Agree on a short test window.
+- Confirm the account has been upgraded. [Twilio trials block ConversationRelay](https://www.twilio.com/docs/usage/trials/try-out-voice), even for a verified caller. Ask the owner to verify [onboarding](https://www.twilio.com/docs/voice/conversationrelay/onboarding), the AI/ML addendum, a voice-capable number and available credit. Agree on a test window and spending limit.
 - Record the current incoming voice handler, URL and HTTP method **privately** so you can restore them. Leave them unchanged during rehearsal.
 - Use the team's trusted HTTPS host with WebSocket upgrades. For temporary development, run `ngrok http 8080 --inspect=false` with your authenticated CLI. Keep the tunnel terminal open, disable payload inspection and use the new HTTPS origin every time it changes.
 - Create a local `.env` from `.env.example` only if you don't already have one. Use `Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` in a Unix shell. Keep the file private.
@@ -69,6 +72,19 @@ Restart the server, repeat `--public`, and call with a detail such as “I keep 
 ## 6. Restore the previous setup
 
 Restore the original number handler, URL and method. Set `KILL_SWITCH=true`, restart the server, confirm `/health` reports `voice_enabled=false`, then stop the tunnel. Record the commit, profile, pass or fail, approximate audible delay and which turn failed. Keep identifiers and personal details out of the report.
+
+## Record the result
+
+Copy this table for each real run. Add the date, short commit ID and profile. Replace each untested cell with pass or fail only after listening. Include approximate audible delay and a short symptom for failures. Keep all identifiers, dialogue and account details private.
+
+| Phone check | Result |
+| --- | --- |
+| Single greeting | Untested |
+| Interruption stops old audio | Untested |
+| Permission before save | Untested |
+| Same caller redial | Untested |
+| Fresh redial after deletion | Untested |
+| Keypad 0 and full sign-off | Untested |
 
 ## If a check fails
 

@@ -75,6 +75,17 @@ Tickets and bearer tokens are compared in constant time.
 
 ## Built today vs target
 
+**Call status · December 24, 2026.** The signed gateway and opt-in memory work locally. A real phone call is still unverified. Run `uv run python -m tests.test_loopback` from the repository root for a private rehearsal with a temporary database. The [first-call checklist](../getting-started/first-call.md) covers what to listen for on an upgraded account.
+
+| Evidence | Current result | What would settle it |
+| --- | --- | --- |
+| Phone greeting and interruption | Local messages pass. Audio untested. | An adult tester hears one greeting and can cut in without a stale reply. |
+| Save, redial and forget | Simulated calls pass. Caller ID on the shared line is unverified. | Redial on the same phone after consent, then again after deletion. |
+| Keypad exit | Local sign-off and end frame pass. Telephone keypad untested. | Press 0 and hear the entire goodbye before disconnect. |
+| Hosting | Local Docker Compose with a persistent volume. Public host undecided. | Verify a restart with a saved test profile and a public HTTPS and WSS rehearsal. |
+
+Next, confirm the shared line, account and spending limit privately. See [M0 evidence and scope](../plan/milestones.md#m0-evidence) for the outstanding team decisions.
+
 | Area | Prototype (runs today) | Target design |
 |---|---|---|
 | Scenes | `OPEN`, `CHECK_IN`, `FOLLOW_UP`, `HANG`, `WIND_DOWN`, `END` | Adds `HOOK`, `REPLAY`, `TRACK` ([state machine](../architecture/state-machine.md)) |
