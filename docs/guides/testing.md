@@ -1,6 +1,6 @@
 # Testing and regression coverage
 
-The suite has **179 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+The suite has **191 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
 
 ```sh
 uv sync --locked
@@ -10,15 +10,15 @@ uv run pytest --collect-only -q
 uv run pytest -q
 ```
 
-Expect clean lint and formatting, then 179 collected and 179 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+Expect clean lint and formatting, then 191 collected and 191 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
 
-## Dialogue and phrasing · 128
+## Dialogue and phrasing · 139
 
 ```sh
 uv run pytest tests/test_engine.py -v
 ```
 
-`test_transcript` runs **22** named scenarios from `tests/transcripts.yaml`. Each starts with its own in-memory database and a virtual introduction. Each row checks a case-sensitive reply fragment. `/call` replaces the session while keeping the same caller key and database.
+`test_transcript` runs **26** named scenarios from `tests/transcripts.yaml`. Each starts with its own in-memory database and a virtual introduction. Each row checks a case-sensitive reply fragment. `/call` replaces the session while keeping the same caller key and database.
 
 | Scenario IDs | What must survive a change |
 | --- | --- |
@@ -28,6 +28,7 @@ uv run pytest tests/test_engine.py -v
 | `new_name`, `casual_name`, `name_only`, `not_a_name` | Recognize introductions and a bare name. Keep “fine” out of the name field. Handle a greeting during follow-up. |
 | `age`, `minor_age`, `stay` | Sign off for disclosed minor ages in words or digits. Stay on the line for “don't hang up” and time expressions. |
 | `identity`, `injection`, `no_music` | Disclose virtual identity, stick to approved facts, resist role changes and keep song requests spoken. |
+| `backstory`, `family`, `change_subject`, `story_during_redial` | Follow a story, change subjects and ask about Blue without consuming a saved follow-up. |
 | `silence`, `nerves` | Recover from blank input and vary the second response to anxiety. |
 | `crisis_reply` | The scripted response mentions local emergency services. This checks one recognized phrase. |
 
@@ -44,7 +45,7 @@ The remaining **101** cases check one phrase each, including phrases that must *
 | `new_topic_does_not_restart_the_wind_down` | One time warning, and the save question survives it. |
 | `output_filter` | Model text cannot claim to be human or to have saved something. |
 
-## Gateway · 22
+## Gateway · 23
 
 ```sh
 uv run pytest tests/test_gateway.py -v

@@ -104,6 +104,24 @@ def skip_time(monkeypatch):
     return skip
 
 
+def test_story_on_relay(client):
+    setup = admit(client, "CA-story")
+    with connect(client) as ws:
+        ws.send_json(setup)
+        assert "virtual" in line(ws)
+        assert "bridge" in line(ws, "What are you working on?")
+        assert "CodeNest" in line(ws, "Yeah!")
+        assert "Music was always" in line(ws, "Tell me more.")
+        assert "bridge" in line(ws, "What's on your EP?")
+        ws.send_json({"type": "interrupt", "utteranceUntilInterrupt": "Track three"})
+        assert "CodeNest" not in line(ws, "Yes")
+        assert not saved(client)
+        assert "save" in line(ws, "My audition is tomorrow")
+        played(ws)
+        assert "next time" in line(ws, "Yes")
+        assert saved(client)
+
+
 def test_calls(client):
     setup = admit(client, "CA1")
     with connect(client) as ws:
@@ -163,7 +181,7 @@ def test_reconnect_state_feed_and_recovery(client):
 
         with connect(client) as ws:
             ws.send_json({**setup, "connectionType": "reconnect"})
-            assert line(ws) == "I lost the last beat there. Could you say that again?"
+            assert line(ws) == "Sorry, Blue was barking. Can you say that again?"
             resumed = recv_state(observer)
             assert resumed["state"] == "resumed"
             assert resumed["id"] == call_id

@@ -302,7 +302,7 @@ def create_app(config=None, provider=None):
         try:
             if call.opened:
                 s.last = time.monotonic()
-                s.pending = False
+                s.drop_question()
                 publish(call, "resumed")
                 if s.scene == "END":
                     task = asyncio.create_task(speak(director.finish(s)))
@@ -372,7 +372,7 @@ def create_app(config=None, provider=None):
                     task = asyncio.create_task(speak(director.finish(s)))
                 elif kind == "error":
                     await cancel()
-                    s.pending = False
+                    s.drop_question()
                     if error_replied:
                         # Avoid an endless loop if the provider rejects recovery text too.
                         await ws.send_json(

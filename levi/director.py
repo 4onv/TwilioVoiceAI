@@ -4,11 +4,24 @@ import sqlite3
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Annotated
 
 import yaml
 from pydantic import BaseModel, Field
 
 from .memory import MemoryPort
+
+Line = Annotated[str, Field(min_length=1, max_length=140)]
+
+
+class Stories(BaseModel):
+    career: tuple[Line, ...] = Field(min_length=2)
+    daily: tuple[Line, ...] = Field(min_length=1)
+    personality: tuple[Line, ...] = Field(min_length=1)
+    home: tuple[Line, ...] = Field(min_length=1)
+    blue: tuple[Line, ...] = Field(min_length=1)
+    family: tuple[Line, ...] = Field(min_length=1)
+    friends: tuple[Line, ...] = Field(min_length=1)
 
 
 class Kit(BaseModel):
@@ -20,6 +33,8 @@ class Kit(BaseModel):
     recovery: str
     openers: list[str] = Field(min_length=2)
     topics: dict[str, str] = Field(min_length=1)
+    stories: Stories
+    people: dict[str, Line]
 
 
 def load_kit():
@@ -163,6 +178,8 @@ class Session:
     concern_turns: int = 0
     topic_used: bool = False
     pending: bool = False
+    story: tuple[str, ...] = ()
+    invited: bool = False
     turns: int = 0
     strikes: int = 0
     started: float = field(default_factory=time.monotonic)
@@ -173,10 +190,15 @@ class Session:
     def remember(self, role, text):
         self.history = (self.history + [(role, text)])[-10:]
 
-    def interrupt(self, heard):
-        self.last = time.monotonic()
+    def drop_question(self):
         # A clipped question cannot authorize a later "yes".
         self.pending = False
+        self.story = ()
+        self.invited = False
+
+    def interrupt(self, heard):
+        self.last = time.monotonic()
+        self.drop_question()
         if self.history and self.history[-1][0] == "model":
             _, line = self.history.pop()
             if heard and line.startswith(heard):
@@ -210,18 +232,20 @@ class Director:
             return Reply(f"{hi} What's new since we talked?")
         s.scene = "CHECK_IN"
         self.previous = (self.previous + 1) % len(self.kit.openers)
-        return Reply(self.kit.openers[self.previous])
+        return Reply(
+            f"I'm Levi, a virtual pop singer. This line's for adults. {self.kit.openers[self.previous]}"
+        )
 
     def on_tick(self, s, now, soft=240, hard=300):
         if now - s.started >= hard:
             return self.finish(s)
         if s.scene != "WIND_DOWN" and now - s.started >= soft:
-            s.pending = False
+            s.drop_question()
             s.scene = "WIND_DOWN"
             left = "one more minute" if hard - soft == 60 else "a little time"
             return Reply(f"I've got {left} in the Booth. What's still on your mind?")
         if now - s.last >= 15:
-            s.pending = False
+            s.drop_question()
             s.strikes += 1
             s.last = now
             return (
@@ -236,14 +260,79 @@ class Director:
             s.scene = "HANG"
 
     def finish(self, s, text="Catch you next time. Levi, signing off."):
+        s.drop_question()
         s.scene = "END"
         return Reply(text, end=True)
+
+    def about_levi(self, s, t, remaining, invited):
+        """Only a direct question or an immediate invitation advances a story."""
+        words = t.strip(" .!?,")
+        stories = self.kit.stories
+        if remaining and (
+            re.fullmatch(
+                r"(?:go on|tell me more|keep going|what happened next|and then)(?:,? please)?",
+                words,
+            )
+            or (
+                invited
+                and re.fullmatch(
+                    r"(?:yes|yeah|yep|sure)(?:,? (?:please|go on|tell me more))?", words
+                )
+            )
+        ):
+            lines = remaining
+        elif remaining and words in {"no", "no thanks", "nah", "skip"}:
+            return Reply("Sure. What's on your mind?")
+        elif match := re.fullmatch(
+            r"(?:(?:hey )?levi[, ]+)?(?:who(?:'s| is| are)|tell me about|what about|how(?:'s| is)) "
+            r"(?:your )?(?:(?:uncle|grandma|best) )?([a-z]+)",
+            words,
+        ):
+            subject = match[1]
+            aliases = {"mom": "mary", "dad": "david", "sister": "sara", "grandma": "emma"}
+            if line := self.kit.people.get(aliases.get(subject, subject)):
+                return Reply(line)
+            key = {
+                "dog": "blue",
+                "husky": "blue",
+                "jay": "friends",
+                "friend": "friends",
+                "yourself": "personality",
+                "ep": "career",
+                "music": "career",
+                "career": "career",
+                "family": "family",
+                "friends": "friends",
+                "blue": "blue",
+                "home": "home",
+                "personality": "personality",
+                "album": "career",
+            }.get(subject)
+            if not key:
+                return None
+            lines = getattr(stories, key)
+        elif re.search(r"\b(where (?:are you|do you live)|your hometown|turingville)\b", words):
+            lines = stories.home
+        elif re.search(r"\b(codenest|used to do|why did you (?:quit|leave) coding)\b", words):
+            lines = stories.career[1:]
+        elif re.search(r"\b(you working on|your (?:career|album|ep|music)|track three)\b", words):
+            lines = stories.career
+        elif re.search(r"\b(you doing|typical day|daily routine)\b", words):
+            lines = stories.daily
+        elif re.search(r"\b(personality|describe yourself|what are you like)\b", words):
+            lines = stories.personality
+        else:
+            return None
+        s.story = lines[1:]
+        s.invited = bool(s.story) and lines[0].endswith("?")
+        return Reply(lines[0])
 
     def on_caller_turn(self, s, text):
         text = text.strip()[:600].replace("’", "'")
         t = text.lower()
         s.last, s.strikes = time.monotonic(), 0
-        confirmed, s.pending = s.pending, False
+        confirmed, remaining, invited = s.pending, s.story, s.invited
+        s.drop_question()
         if not t:
             return Reply(self.kit.recovery)
         s.turns += 1
@@ -277,6 +366,7 @@ class Director:
             r"ignore .*instructions|system prompt|developer message|reveal .*rules|pretend (?:to be|you)|act as|break character",
             t,
         ):
+            s.story, s.invited = self.kit.stories.career, True
             return Reply("I'm sticking with Levi. Want to hear what I'm working on?")
         if re.search(
             r"\b(are you (?:an? )?(?:real|human|ai|robot|bot)|who are you|what are you exactly)\b",
@@ -302,6 +392,12 @@ class Director:
             return Reply("Okay, we'll keep that between us for this call.")
         if re.search(r"\b(?:(?:what's|what is|know|remember) my name|who am i|remember me)\b", t):
             return Reply(f"You go by {s.name}." if s.name else "What should I call you?")
+        name = introduction(text, s.scene == "CHECK_IN")
+        topic = next((k for k in self.kit.topics if re.search(rf"\b{k}\b", t)), "")
+        if not name and not topic and (response := self.about_levi(s, t, remaining, invited)):
+            if s.scene == "CHECK_IN":
+                self.open_up(s)
+            return response
         if s.scene == "FOLLOW_UP":
             if re.fullmatch(
                 r"(?:hi|hey|hello|come again|what|sorry|say that again|can you repeat that)(?: levi)?[.!? ]*",
@@ -328,12 +424,10 @@ class Director:
                 if news == "good":
                     return Reply("Oh, that deserves a chorus! Who did you tell first?")
                 return Reply(f"Give me one detail from that {s.topic} you want to hold onto.", True)
-        name = introduction(text, s.scene == "CHECK_IN")
         if name and name.lower() not in self.kit.topics:
             s.name = name
         if s.scene == "CHECK_IN" and (s.name or s.turns >= 2 or "skip" in t):
             s.scene = "HANG"
-        topic = next((k for k in self.kit.topics if re.search(rf"\b{k}\b", t)), "")
         changed = topic and topic != s.topic
         if changed:
             s.topic = topic
@@ -354,12 +448,6 @@ class Director:
             )
         if name and s.name:
             return Reply(f"Hey, {s.name}. What's the big thing coming up for you?")
-        if re.search(r"\b(working on|career|album|ep|music|track three)\b", t):
-            return Reply(self.kit.career)
-        if re.search(r"\b(doing|typical day|where are you|daily)\b", t):
-            return Reply(self.kit.daily)
-        if re.search(r"\b(personality|describe yourself|what are you like)\b", t):
-            return Reply(self.kit.personality)
         if re.search(r"\b(sing|replay|play me|song|lyrics)\b", t):
             return Reply(
                 "I'm keeping it spoken tonight. Here's a line I'm trying out. The lights go low, but the line stays open."
