@@ -1,5 +1,6 @@
 import asyncio
 import time
+from concurrent.futures import ThreadPoolExecutor
 from xml.etree import ElementTree as ET
 
 import pytest
@@ -55,6 +56,23 @@ def line(ws, text=None):
 
 def info(ws, name, value):
     ws.send_json({"type": "info", "name": name, "value": value})
+
+
+def watch(client):
+    return client.websocket_connect("/state", headers={"Authorization": f"Bearer {TOKEN}"})
+
+
+def recv_state(observer, timeout=2.0):
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        return pool.submit(observer.receive_json).result(timeout=timeout)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+
+def expect_states(observer, *expected):
+    for state in expected:
+        assert recv_state(observer)["state"] == state
 
 
 def played(ws):
@@ -148,15 +166,6 @@ def test_calls(client):
 
 
 def test_reconnect_state_feed_and_recovery(client):
-    from concurrent.futures import ThreadPoolExecutor
-
-    def recv_state(observer, timeout=2.0):
-        pool = ThreadPoolExecutor(max_workers=1)
-        try:
-            return pool.submit(observer.receive_json).result(timeout=timeout)
-        finally:
-            pool.shutdown(wait=False, cancel_futures=True)
-
     setup = admit(client, "CA-reconnect-state")
     with client.websocket_connect(
         "/state", headers={"Authorization": f"Bearer {TOKEN}"}
@@ -489,3 +498,85 @@ def test_kill_switch_refuses_calls_and_sockets(tmp_path):
         assert "Reject" in post(c, "CA-off").text
         with pytest.raises(WebSocketDisconnect), connect(c):
             pass
+
+
+@pytest.mark.parametrize(
+    ("event", "state"),
+    [
+        ({"type": "dtmf", "digit": "0"}, "thinking"),
+        ({"type": "error"}, "thinking"),
+        ("silence", "thinking"),
+        ({"type": "interrupt", "utteranceUntilInterrupt": ""}, "listening"),
+    ],
+    ids=["dtmf", "error", "timer", "interrupt"],
+)
+def test_idle_resumed_call_moves_on(client, skip_time, event, state):
+    setup = admit(client, "CA-idle-resume")
+    with watch(client) as observer:
+        assert recv_state(observer)["type"] == "snapshot"
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            expect_states(observer, "thinking", "sent")
+        expect_states(observer, "disconnected")
+        with connect(client) as ws:
+            ws.send_json({**setup, "connectionType": "reconnect"})
+            expect_states(observer, "resumed")
+            if event == "silence":
+                skip_time(16)
+            else:
+                ws.send_json(event)
+            expect_states(observer, state)
+
+
+def test_wind_down_can_start_while_levi_is_speaking(client, skip_time):
+    with watch(client) as observer:
+        assert recv_state(observer)["type"] == "snapshot"
+        with connect(client) as ws:
+            ws.send_json(admit(client, "CA-speaking-cap"))
+            line(ws)
+            info(ws, "agentSpeaking", True)
+            expect_states(observer, "thinking", "sent", "speaking")
+            skip_time(241)
+            assert "one more minute" in line(ws)
+            expect_states(observer, "thinking", "sent")
+
+
+def test_playback_start_during_a_slow_reply(client):
+    with watch(client) as observer:
+        assert recv_state(observer)["type"] == "snapshot"
+        with connect(client) as ws:
+            ws.send_json(admit(client, "CA-late-playback"))
+            line(ws)
+            ws.send_json({"type": "prompt", "voicePrompt": "I'm nervous", "last": True})
+            expect_states(observer, "thinking", "sent", "thinking")
+            info(ws, "agentSpeaking", True)
+            expect_states(observer, "speaking", "sent")
+
+
+@pytest.mark.parametrize("reason", ["hangup", "expired"])
+def test_unopened_call_is_hidden_but_publishes_ended(client, skip_time, reason):
+    admit(client, "CA-unopened")
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        if reason == "hangup":
+            post(client, "CA-unopened", path="/voice/after")
+        else:
+            skip_time(31)
+            admit(client, "CA-sweep", "+12025550188")
+        ended = recv_state(observer)
+        assert (ended["state"], ended["scene"], ended["reason"]) == ("ended", "END", reason)
+
+
+def test_relay_errors_during_signoff_keep_the_signoff_reason(client):
+    with watch(client) as observer:
+        assert recv_state(observer)["type"] == "snapshot"
+        with connect(client) as ws:
+            ws.send_json(admit(client, "CA-signoff-error"))
+            line(ws)
+            assert "signing off" in line(ws, "Goodbye")
+            ws.send_json({"type": "error"})
+            ws.send_json({"type": "error"})
+            played(ws)
+            assert ws.receive_json()["type"] == "end"
+        assert next_ended(observer)["reason"] == "signoff"

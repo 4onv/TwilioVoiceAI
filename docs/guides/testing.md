@@ -1,6 +1,6 @@
 # Testing and regression coverage
 
-The suite has **191 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+The suite has **200 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
 
 ```sh
 uv sync --locked
@@ -10,7 +10,7 @@ uv run pytest --collect-only -q
 uv run pytest -q
 ```
 
-Expect clean lint and formatting, then 191 collected and 191 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+Expect clean lint and formatting, then 200 collected and 200 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
 
 ## Dialogue and phrasing · 139
 
@@ -45,7 +45,7 @@ The remaining **101** cases check one phrase each, including phrases that must *
 | `new_topic_does_not_restart_the_wind_down` | One time warning, and the save question survives it. |
 | `output_filter` | Model text cannot claim to be human or to have saved something. |
 
-## Gateway · 23
+## Gateway · 32
 
 ```sh
 uv run pytest tests/test_gateway.py -v
@@ -67,6 +67,10 @@ uv run pytest tests/test_gateway.py -v
 | `signoff_waits_for_playback` | Runs **three** times: playback finishes, never stops or never starts. |
 | `kill_switch_refuses_calls_and_sockets` | A busy signal and no socket while voice is off. |
 | `ended_reason_signoff`, `ended_reason_hangup`, `ended_reason_expired`, `ended_reason_relay_error` | Publish the matching reason only on an ended event. |
+| `idle_resumed_call_moves_on` | Runs **four** times: after a reconnect, keypad zero, a relay error or silence leads to `thinking`, and an interrupt to `listening`. |
+| `wind_down_can_start_while_levi_is_speaking`, `playback_start_during_a_slow_reply` | Publish the documented state order when a timer or playback event arrives mid-reply. |
+| `unopened_call_is_hidden_but_publishes_ended` | Runs **twice**: a call that never opened stays out of the snapshot but still reports `hangup` or `expired`. |
+| `relay_errors_during_signoff_keep_the_signoff_reason` | Errors during the sign-off do not change the end reason. |
 
 ## Storage and provider checks · 9
 
