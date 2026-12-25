@@ -71,7 +71,9 @@ class Show:
         """Return spoken text and whether to offer a save, or yield to ordinary talk."""
         words = re.sub(r"[.!?,]+", " ", text).strip()
         words = " ".join(words.split())
-        if START.fullmatch(words) or (words == "start over" and (self.step or self.ending)):
+        if START.fullmatch(words) or (
+            words == "start over" and (self.step or self.ending or self.saved)
+        ):
             self.step, self.ending = "opening", ""
             return kit.opening, False
         if words in {"what happened next", "how did the show go", "what happened after the show"}:

@@ -24,6 +24,12 @@ open_mic:
   - ["Yes, please.", "show next time"]
   - ["/call", "streetlight video"]
   - ["Yeah!", "Grandma"]
+  - ["Start over", "inside or"]
+  - ["Inside", "flop"]
+  - ["Tell them about your first flop", "front row"]
+  - ["Yes", "next time"]
+  - ["/call", "front row"]
+  - ["What happened next?", "kid from the front row"]
   - ["Forget me", "cleared"]
   - ["/call", "virtual"]
 show_rewind:
