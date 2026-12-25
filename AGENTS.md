@@ -99,7 +99,7 @@ Counts: 22 runnable scenarios (`tests/transcripts.yaml`), 29 draft transcripts (
 
 ## Open documentation items
 
-- `docs/plan/milestones.md` M0: no recorded outcome for the promo code, spikes S0–S3 or the budget vote.
+- Keep the M0 evidence in `docs/plan/milestones.md` current as the team verifies each result.
 - ADR 001–006 are still Proposed.
 - Delete the untracked `docs/proposed_architecture/docs/` and the old MkDocs files once the team agrees.
 - Persona wording differs between the bible, the draft `persona.yaml` and `personas/levi.yaml`.
