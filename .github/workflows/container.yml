@@ -1,0 +1,49 @@
+name: Container
+on:
+  pull_request:
+    paths: ['Dockerfile', '.dockerignore', 'compose.yaml', 'levi/**', 'personas/**', 'pyproject.toml', 'uv.lock', 'tests/container_smoke.py', '.github/workflows/container.yml']
+  push:
+    branches: [codex/levi-backend]
+    paths: ['Dockerfile', '.dockerignore', 'compose.yaml', 'levi/**', 'personas/**', 'pyproject.toml', 'uv.lock', 'tests/container_smoke.py', '.github/workflows/container.yml']
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install uv
+      - run: uv sync --locked
+      - name: Start without a .env file
+        run: |
+          docker compose up --build --detach --wait --wait-timeout 60
+          curl -fsS http://127.0.0.1:8080/health | grep '"voice_enabled":false'
+          test "$(docker compose exec -T levi id -u)" = 10001
+          docker compose down
+      - name: Turn voice on with throwaway secrets
+        run: |
+          cp .env.example .env
+          sed -i -e 's|^KILL_SWITCH=.*|KILL_SWITCH=false|' \
+            -e 's|^PUBLIC_BASE_URL=.*|PUBLIC_BASE_URL=https://dev.example.org|' \
+            -e "s|^TWILIO_AUTH_TOKEN=.*|TWILIO_AUTH_TOKEN=$(openssl rand -hex 32)|" \
+            -e "s|^MEMORY_SECRET=.*|MEMORY_SECRET=$(openssl rand -hex 32)|" .env
+          docker compose up --build --detach --wait --wait-timeout 60
+      - name: Private files stay out of the image
+        run: |
+          docker compose exec -T levi sh -c 'ls -A /app'
+          docker compose exec -T levi sh -c 'test ! -e /app/.env && test ! -e /app/tests'
+      - name: Save a topic, replace the container, then call back
+        run: |
+          uv run python -m tests.container_smoke save
+          docker compose down
+          docker compose up --detach --wait --wait-timeout 60
+          uv run python -m tests.container_smoke recall
+      - name: Server log
+        if: failure()
+        run: docker compose logs

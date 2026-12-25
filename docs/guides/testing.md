@@ -111,6 +111,18 @@ cd ..
 
 The local driver sends signed synthetic calls through FastAPI and the compiled dashboard server. It verifies access controls, interruption, reconnect, the sign-off reason, caller isolation, redial and resync. It also checks the event stream for the test secrets and caller details.
 
+## Container check
+
+The Container workflow (`.github/workflows/container.yml`) starts Levi with Docker Compose, first without a `.env` file and then with throwaway secrets. `tests/container_smoke.py` places synthetic signed calls. It saves a topic, the workflow replaces the container, and the next call must ask about that topic. Pytest does not collect this file.
+
+With voice on and the same `.env`, run it yourself. It clears the test caller's profile at the end.
+
+```sh
+uv run python -m tests.container_smoke save
+docker compose down && docker compose up --detach --wait
+uv run python -m tests.container_smoke recall
+```
+
 ## Reproduce a failure
 
 Run `uv run pytest -x -vv -k lost_confirmation` to inspect one consent failure. Copy the smallest failing exchange into a new synthetic scenario, reproduce it before fixing the code, then rerun the affected file and the full suite. For transport or persistence bugs, assert the actual frame or database row as well as the reply.
