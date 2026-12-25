@@ -256,14 +256,17 @@ describe("BFF HTTP & SSE server", () => {
       return s1 > 20 && s1 === s2;
     });
 
-    // Reset cancels pending timers and broadcasts a fresh empty snapshot
-    await httpRequest({
+    // Both start and reset broadcast an empty snapshot. HTTP can finish before
+    // either SSE reader catches up, so count both frames from before the start.
+    const tabs = [tab1, tab2];
+    const before = tabs.map((tab) => tab.events.length);
+    const startRes = await httpRequest({
       port,
       method: "POST",
       path: "/api/demo/scenario/reconnect_recovery",
       headers: { Origin: "http://127.0.0.1:5173" },
     });
-    const snapshotsBeforeReset = tab1.events.filter((e) => e.type === "snapshot").length;
+    expect(startRes.status).toBe(200);
     const resetRes = await httpRequest({
       port,
       method: "POST",
@@ -271,19 +274,22 @@ describe("BFF HTTP & SSE server", () => {
       headers: { Origin: "http://127.0.0.1:5173" },
     });
     expect(resetRes.status).toBe(200);
-    await waitFor(() => {
-      const snaps = tab1.events.filter((e) => e.type === "snapshot");
-      const last = tab1.events.at(-1);
-      return (
-        snaps.length > snapshotsBeforeReset &&
-        last?.type === "snapshot" &&
-        last.calls.length === 0 &&
-        last.timeline.length === 0
-      );
+    await waitFor(() =>
+      tabs.every((tab, index) => {
+        const frames = tab.events.slice(before[index]);
+        return frames.filter((frame) => frame.type === "snapshot").length >= 2;
+      })
+    );
+    const countAfterReset = tabs.map((tab, index) => {
+      const frames = tab.events.slice(before[index]);
+      const snapshots = frames.filter((frame) => frame.type === "snapshot");
+      expect(snapshots).toHaveLength(2);
+      expect(frames.at(-1)).toBe(snapshots[1]);
+      expect(snapshots[1]).toMatchObject({ calls: [], timeline: [] });
+      return tab.events.length;
     });
-    const countAfterReset = tab1.events.length;
     await new Promise((r) => setTimeout(r, 120));
-    expect(tab1.events.length).toBe(countAfterReset);
+    expect(tabs.map((tab) => tab.events.length)).toEqual(countAfterReset);
   });
 
   it("runs Live mode exclusively, supports rate-limited Resync, and never leaks STATE_TOKEN", async () => {

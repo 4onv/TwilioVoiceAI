@@ -115,6 +115,8 @@ npm run build
 npm run test:loopback
 ```
 
+`npm test` checks that two dashboard tabs receive the scenario start and reset snapshots in order, both end empty and no canceled event arrives afterward.
+
 `npm run test:loopback` launches an isolated temporary FastAPI worker and the compiled Node BFF in Live mode, then executes signed `/voice`, `/ws`, and `/voice/after` requests (two-call `CHECK_IN` → `FOLLOW_UP` flow, barge-in `interrupt`, relay `reconnect`, caller separation, `403`/`1008` negative auth checks, `/api/resync`, and a zero-secret/zero-PII SSE audit).
 
 ---
