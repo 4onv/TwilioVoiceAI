@@ -2,6 +2,20 @@
 
 Can Levi remember an audition, celebrate the result and then forget it? Try the three calls below in one terminal. The simulator uses scripted replies and fictional callers. You need no phone, account or API key.
 
+## Play the open mic
+
+Run the [simulator](#run-it-yourself) and type **Start the show**. The microphone cuts out. Help Levi hold the room or take the show into the street. The simulator takes typed input. On a configured phone line, speak the same choices.
+
+| Try | Listen for |
+| --- | --- |
+| Outside | Levi asks who should film. |
+| Who’s Sara? | Levi explains who she is. You can still choose. |
+| Give Jay the camera | A photo with Levi’s old badge, followed by a save question. |
+| Go back, then choose Sara in a separate turn | A different outcome, this time with Dad in the crowd. |
+| Yes, then `/call` | News about the video. Ask “What happened next?” for the rest. |
+
+Try **inside** on another run for two more endings. **Repeat** repeats the choice, **just talk** exits the scene and **start over** resets it. A new ending replaces the previous one only after separate consent. **Forget the show** clears the ending and leaves the personal follow-up intact.
+
 ## Watch the demo
 
 <script setup>

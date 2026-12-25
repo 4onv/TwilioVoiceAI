@@ -7,6 +7,7 @@ The backend is one Python package, `levi`.
 | `levi/server.py` | HTTP routes, sockets and call limits | `create_app()`, `Call` |
 | `levi/director.py` | Decides what happens on each turn | `Director`, `Session`, `Reply`, `Kit`, `load_kit()` |
 | `levi/voice.py` | Optional Gemini phrasing and output checks | `phrase()`, `allowed()`, `Gemini`, `Output` |
+| `levi/show.py` | Routes choices, undo and story callbacks using the persona file | `Show`, `ShowKit` |
 | `levi/memory.py` | Saves caller profiles in SQLite | `Memory`, `MemoryPort`, `caller_key()` |
 | `levi/config.py` | Loads and checks settings | `Settings` |
 | `levi/sim.py` | Text simulator | `python -m levi.sim` |
@@ -70,13 +71,13 @@ Each returns a `Reply` (`on_tick` may return `None`):
 4. Goodbye
 5. Attempts to change the rules
 6. "Are you real?"
-7. Yes or no to a save question
-8. Answer to a follow-up
-9. Name and topic, including the save question
-10. Questions about Levi
+7. Saved note controls, a pending save answer or a name lookup
+8. [Open mic](../getting-started/try-it.md#play-the-open-mic) and direct questions about Levi
+9. Answer to a follow-up
+10. Name and topic, including the save question
 11. Open conversation
 
-Only steps 8 and 11 can produce a reply the model may reword. The director alone changes the
+Only steps 9 and 11 can produce a reply the model may reword. The director alone changes the
 scene or saves data.
 
 ## Caller safety
@@ -93,8 +94,13 @@ The response avoids assuming a caller’s country. The gateway cannot dispatch h
 class MemoryPort(Protocol):
     def get_profile(self, key: str) -> tuple[str, str] | None: ...  # (name, topic)
     def upsert_profile(self, key: str, name: str, topic: str) -> None: ...
+    def get_show(self, key: str) -> str: ...
+    def save_show(self, key: str, ending: str) -> None: ...
+    def forget_show(self, key: str) -> None: ...
     def forget(self, key: str) -> None: ...
 ```
+
+The separate `shows` table holds a caller key and one approved ending ID. A show save never writes the caller's name or event. Say “What did you save?” for a list of stored categories, “Forget the show” to drop that ending or “Forget me” to delete both records in one transaction. A new call prioritizes the personal follow-up if both exist. Say “What happened next?” to hear the show news.
 
 A profile holds a first name, if given, and one topic from `personas/levi.yaml`. It is saved
 only after the caller says yes. The key is `HMAC-SHA256(MEMORY_SECRET, phone number)`; the

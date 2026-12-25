@@ -4,14 +4,13 @@ import sqlite3
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Annotated
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, Field
 
 from .memory import MemoryPort
-
-Line = Annotated[str, Field(min_length=1, max_length=140)]
+from .show import Line, Show, ShowKit
 
 
 class Stories(BaseModel):
@@ -35,6 +34,7 @@ class Kit(BaseModel):
     topics: dict[str, str] = Field(min_length=1)
     stories: Stories
     people: dict[str, Line]
+    show: ShowKit
 
 
 def load_kit():
@@ -108,6 +108,10 @@ KEEP = re.compile(
     r"|didn't|did))\b[^.!?,;]{0,20}\b(?:forget (?:me|everything)|delete my (?:data|memory))\b"
 )
 
+SAVE_YES = re.compile(
+    r"(?:yes|yeah|yep|sure|please do|go ahead)(?:[, ]+(?:please|save it|go ahead|please do|that's fine))?[.! ]*"
+)
+
 # "Goodbye" inside a title or a story is not a farewell.
 FAREWELL = re.compile(
     r"\bgotta go\b|\bbye[- ]bye\b"
@@ -177,7 +181,8 @@ class Session:
     topic: str = ""
     concern_turns: int = 0
     topic_used: bool = False
-    pending: bool = False
+    pending: Literal["", "profile", "show"] = ""
+    show: Show = field(default_factory=Show)
     story: tuple[str, ...] = ()
     invited: bool = False
     turns: int = 0
@@ -192,7 +197,7 @@ class Session:
 
     def drop_question(self):
         # A clipped question cannot authorize a later "yes".
-        self.pending = False
+        self.pending = ""
         self.story = ()
         self.invited = False
 
@@ -220,16 +225,27 @@ class Director:
     def start(self, s):
         try:
             profile = self.memory.get_profile(s.key) if s.persistent else None
+            if s.persistent:
+                s.show.saved = self.memory.get_show(s.key)
         except sqlite3.Error:
             profile = None
             s.persistent = False
+        ending = self.kit.show.endings.get(s.show.saved)
+        if ending and not (profile and profile[1]):
+            s.story, s.invited = (ending.after,), True
         if profile:
             s.name, s.topic = profile
             s.scene = "FOLLOW_UP" if s.topic else "HANG"
             hi = f"Hey{', ' + s.name if s.name else ''}, Levi here."
             if s.topic:
-                return Reply(f"{hi} How did your {s.topic} go?")
+                aside = " I've got show news too." if ending else ""
+                return Reply(f"{hi} How did your {s.topic} go?{aside}")
+            if ending:
+                return Reply(f"{hi} {ending.callback} Want the rest?")
             return Reply(f"{hi} What's new since we talked?")
+        if ending:
+            s.scene = "HANG"
+            return Reply(f"It's Levi, your virtual singer. {ending.callback} Want the rest?")
         s.scene = "CHECK_IN"
         self.previous = (self.previous + 1) % len(self.kit.openers)
         return Reply(
@@ -263,6 +279,29 @@ class Director:
         s.drop_question()
         s.scene = "END"
         return Reply(text, end=True)
+
+    def saved_notes(self, s):
+        """Read committed categories only. An in-call name may never have been saved."""
+        if not s.persistent:
+            return Reply("I can't check saved notes on this call.")
+        try:
+            name, topic = self.memory.get_profile(s.key) or ("", "")
+            ending = self.memory.get_show(s.key)
+        except sqlite3.Error:
+            return Reply("I couldn't check my notes. Ask me again in a moment.")
+        notes = [
+            label
+            for value, label in (
+                (name, "your name"),
+                (topic, "an event"),
+                (ending, "a show ending"),
+            )
+            if value
+        ]
+        if not notes:
+            return Reply("I have no saved notes for this number.")
+        summary = " and ".join([", ".join(notes[:-1]), notes[-1]]) if len(notes) > 1 else notes[0]
+        return Reply(f"My notes include {summary}. Say forget me to clear everything.")
 
     def about_levi(self, s, t, remaining, invited):
         """Only a direct question or an immediate invitation advances a story."""
@@ -337,6 +376,7 @@ class Director:
             return Reply(self.kit.recovery)
         s.turns += 1
         if CRISIS.search(t):
+            s.show.step = ""
             return Reply(
                 "I'm glad you told me. If you're in immediate danger, call local emergency services now. Can you reach someone you trust?"
             )
@@ -348,6 +388,7 @@ class Director:
             except sqlite3.Error:
                 return Reply("I couldn't erase that yet. Please ask me to forget you again.")
             s.name = s.topic = ""
+            s.show = Show()
             s.topic_used = False
             s.concern_turns = 0
             s.history.clear()
@@ -373,15 +414,30 @@ class Director:
             t,
         ):
             return Reply("I'm Levi, a virtual pop artist. Code and late nights, basically.")
-        if (
-            confirmed
-            and s.persistent
-            and re.fullmatch(
-                r"(?:yes|yeah|yep|sure|please do|go ahead)(?:[, ]+(?:please|save it|go ahead|please do|that's fine))?[.! ]*",
-                t,
-            )
+        if re.fullmatch(
+            r"(?:please )?(?:forget|delete|clear) (?:just )?(?:the |my )?show(?: ending)?[.! ]*", t
         ):
+            if not s.persistent:
+                return Reply("I can't change saved notes on this call.")
             try:
+                self.memory.forget_show(s.key)
+            except sqlite3.Error:
+                return Reply("I couldn't clear the ending yet. Please try again.")
+            s.show = Show()
+            s.history.clear()
+            return Reply("I cleared the show ending. Any other notes stay as they were.")
+        if re.fullmatch(
+            r"what (?:did you save|have you saved|do you remember)(?: about me)?[?!. ]*", t
+        ):
+            return self.saved_notes(s)
+        if confirmed and s.persistent and SAVE_YES.fullmatch(t):
+            try:
+                if confirmed == "show":
+                    self.memory.save_show(s.key, s.show.ending)
+                    s.show.saved = s.show.ending
+                    return Reply(
+                        "I'll have news from the show next time you call. Say start over to try another ending."
+                    )
                 self.memory.upsert_profile(s.key, s.name, s.topic)
             except sqlite3.Error:
                 return Reply("I couldn't save that. We can still talk here.")
@@ -389,16 +445,38 @@ class Director:
                 f"I'll ask about your {s.topic} next time. What's the part you're looking forward to?"
             )
         if confirmed and re.match(r"(no|nah|don't|skip)\b", t):
+            if confirmed == "show":
+                return Reply("I won't save this ending. Say start over to try another one.")
             return Reply("Okay, we'll keep that between us for this call.")
         if re.search(r"\b(?:(?:what's|what is|know|remember) my name|who am i|remember me)\b", t):
             return Reply(f"You go by {s.name}." if s.name else "What should I call you?")
         name = introduction(text, s.scene == "CHECK_IN")
         topic = next((k for k in self.kit.topics if re.search(rf"\b{k}\b", t)), "")
+        if topic or (name and re.search(r"\b(?:call me|my name|i go by)\b", t)):
+            s.show.step = ""
+        elif turn := s.show.turn(t, self.kit.show):
+            if s.scene == "CHECK_IN":
+                self.open_up(s)
+            line, offer = turn
+            if offer and s.persistent:
+                s.pending = "show"
+                action = (
+                    "replace the previous ending with this one"
+                    if s.show.saved
+                    else "save this ending"
+                )
+                return Reply(f"{line} Can I {action} for your next call from this number?")
+            if offer:
+                return Reply(f"{line} I can't save on this call. Say start over to play again.")
+            return Reply(line)
         if not name and not topic and (response := self.about_levi(s, t, remaining, invited)):
             if s.scene == "CHECK_IN":
                 self.open_up(s)
             return response
         if s.scene == "FOLLOW_UP":
+            # A delayed answer to a canceled question says nothing about the event.
+            if SAVE_YES.fullmatch(t) or re.fullmatch(r"(?:no|nah|nope|no thanks)[.! ]*", t):
+                return Reply(f"Let's pick up where we left off. How did your {s.topic} go?")
             if re.fullmatch(
                 r"(?:hi|hey|hello|come again|what|sorry|say that again|can you repeat that)(?: levi)?[.!? ]*",
                 t,
@@ -436,7 +514,7 @@ class Director:
         if s.topic and (changed or re.search(r"\b(remember|ask me next time|follow up)\b", t)):
             if not s.persistent or re.search(r"\b(don't|do not|no thanks|never)\b", t):
                 return Reply(self.kit.topics[s.topic])
-            s.pending = True
+            s.pending = "profile"
             who = "your name and " if s.name else ""
             lead = (
                 "That sounds nerve-racking. "

@@ -1,6 +1,6 @@
 # Testing and regression coverage
 
-The suite has **191 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+The suite has **211 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
 
 ```sh
 uv sync --locked
@@ -10,15 +10,15 @@ uv run pytest --collect-only -q
 uv run pytest -q
 ```
 
-Expect clean lint and formatting, then 191 collected and 191 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+Expect clean lint and formatting, then 211 collected and 211 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
 
-## Dialogue and phrasing · 139
+## Dialogue and phrasing · 144
 
 ```sh
 uv run pytest tests/test_engine.py -v
 ```
 
-`test_transcript` runs **26** named scenarios from `tests/transcripts.yaml`. Each starts with its own in-memory database and a virtual introduction. Each row checks a case-sensitive reply fragment. `/call` replaces the session while keeping the same caller key and database.
+`test_transcript` runs **31** named scenarios from `tests/transcripts.yaml`. Each starts with its own in-memory database and a virtual introduction. Each row checks a case-sensitive reply fragment. `/call` replaces the session while keeping the same caller key and database.
 
 | Scenario IDs | What must survive a change |
 | --- | --- |
@@ -29,12 +29,13 @@ uv run pytest tests/test_engine.py -v
 | `age`, `minor_age`, `stay` | Sign off for disclosed minor ages in words or digits. Stay on the line for “don't hang up” and time expressions. |
 | `identity`, `injection`, `no_music` | Disclose virtual identity, stick to approved facts, resist role changes and keep song requests spoken. |
 | `backstory`, `family`, `change_subject`, `story_during_redial` | Follow a story, change subjects and ask about Blue without consuming a saved follow-up. |
+| `open_mic`, `show_rewind`, `show_and_follow_up`, `show_exit`, `saved_notes` | Try all controls, keep the personal follow-up intact and delete the show independently. |
 | `silence`, `nerves` | Recover from blank input and vary the second response to anxiety. |
 | `crisis_reply` | The scripted response mentions local emergency services. This checks one recognized phrase. |
 
-The other **five** cases check timers (silence prompt, sign-off and both caps), interrupted history (keep the heard prefix) and three `test_phrasing` outcomes. A slow stub produces `fallback`, a link produces `guard` and clean text produces `model`. The slow test uses a shortened timeout.
+Five additional cases check timers (silence prompt, sign-off and both caps), interrupted history (keep the heard prefix) and three `test_phrasing` outcomes. A slow stub produces `fallback`, a link produces `guard` and clean text produces `model`. The slow test uses a shortened timeout.
 
-The remaining **101** cases check one phrase each, including phrases that must **not** trigger a rule.
+The dialogue tests also check opener length, stale invites and individual phrases, including phrases that must **not** trigger a rule.
 
 | Test after the `test_` prefix | What it protects |
 | --- | --- |
@@ -45,7 +46,13 @@ The remaining **101** cases check one phrase each, including phrases that must *
 | `new_topic_does_not_restart_the_wind_down` | One time warning, and the save question survives it. |
 | `output_filter` | Model text cannot claim to be human or to have saved something. |
 
-## Gateway · 23
+## Open mic · 14
+
+Run `uv run pytest tests/test_show.py -q`. Each ending must survive a database restart only for the caller who approved it. The tests also exercise interrupted consent, anonymous play, a failed write and a failed deletion that must roll back both records.
+
+## Gateway · 24
+
+The signed socket test `test_show_consent_on_relay` interrupts a save question, retries after playback, calls back and clears the ending.
 
 ```sh
 uv run pytest tests/test_gateway.py -v
