@@ -70,9 +70,19 @@ def recv_state(observer, timeout=2.0):
         pool.shutdown(wait=False, cancel_futures=True)
 
 
-def expect_states(observer, *expected):
+def expect_states(observer, *expected, call_id=None):
+    events = []
     for state in expected:
-        assert recv_state(observer)["state"] == state
+        ev = recv_state(observer)
+        assert ev["state"] == state
+        if state != "ended":
+            assert "reason" not in ev
+        if call_id is None:
+            call_id = ev["id"]
+        else:
+            assert ev["id"] == call_id
+        events.append(ev)
+    return events
 
 
 def played(ws):
@@ -310,19 +320,9 @@ def test_daily_limit_and_callback_cleanup(client):
     admit(client, "CA-other", "+12025550177")
 
 
-def next_ended(observer):
-    while True:
-        ev = observer.receive_json()
-        if ev.get("state") == "ended":
-            return ev
-        assert "reason" not in ev
-
-
 def test_ended_reason_signoff(client):
-    with client.websocket_connect(
-        "/state", headers={"Authorization": f"Bearer {TOKEN}"}
-    ) as observer:
-        assert observer.receive_json()["type"] == "snapshot"
+    with watch(client) as observer:
+        assert recv_state(observer)["type"] == "snapshot"
         setup = admit(client, "CA-reason-signoff")
         with connect(client) as ws:
             ws.send_json(setup)
@@ -332,22 +332,29 @@ def test_ended_reason_signoff(client):
             for value in (True, False):
                 ws.send_json({"type": "info", "name": "agentSpeaking", "value": value})
             assert ws.receive_json()["type"] == "end"
-        ended = next_ended(observer)
+        ended = expect_states(
+            observer,
+            "thinking",
+            "sent",
+            "thinking",
+            "sent",
+            "speaking",
+            "listening",
+            "ended",
+        )[-1]
         assert ended["scene"] == "END"
         assert ended["reason"] == "signoff"
 
 
 def test_ended_reason_hangup(client):
-    with client.websocket_connect(
-        "/state", headers={"Authorization": f"Bearer {TOKEN}"}
-    ) as observer:
-        assert observer.receive_json()["type"] == "snapshot"
+    with watch(client) as observer:
+        assert recv_state(observer)["type"] == "snapshot"
         setup = admit(client, "CA-reason-hangup")
         with connect(client) as ws:
             ws.send_json(setup)
             line(ws)
         assert post(client, "CA-reason-hangup", path="/voice/after").is_success
-        ended = next_ended(observer)
+        ended = expect_states(observer, "thinking", "sent", "disconnected", "ended")[-1]
         assert ended["scene"] == "END"
         assert ended["reason"] == "hangup"
 
@@ -357,10 +364,8 @@ def test_ended_reason_expired(client, monkeypatch):
     offset = [0.0]
     monkeypatch.setattr(time, "monotonic", lambda: real_monotonic() + offset[0])
 
-    with client.websocket_connect(
-        "/state", headers={"Authorization": f"Bearer {TOKEN}"}
-    ) as observer:
-        assert observer.receive_json()["type"] == "snapshot"
+    with watch(client) as observer:
+        assert recv_state(observer)["type"] == "snapshot"
         setup = admit(client, "CA-reason-expired")
         with connect(client) as ws:
             ws.send_json(setup)
@@ -368,17 +373,15 @@ def test_ended_reason_expired(client, monkeypatch):
         # Advance past the 12-second reconnect window and trigger expire() via a new admission.
         offset[0] = 20.0
         admit(client, "CA-trigger-expire", "+12025550188")
-        ended = next_ended(observer)
+        ended = expect_states(observer, "thinking", "sent", "disconnected", "ended")[-1]
         assert ended["scene"] == "END"
         assert ended["reason"] == "expired"
         post(client, "CA-trigger-expire", "+12025550188", path="/voice/after")
 
 
 def test_ended_reason_relay_error(client):
-    with client.websocket_connect(
-        "/state", headers={"Authorization": f"Bearer {TOKEN}"}
-    ) as observer:
-        assert observer.receive_json()["type"] == "snapshot"
+    with watch(client) as observer:
+        assert recv_state(observer)["type"] == "snapshot"
         with connect(client) as ws:
             ws.send_json(admit(client, "CA-reason-relay-error"))
             line(ws)
@@ -386,7 +389,7 @@ def test_ended_reason_relay_error(client):
             line(ws)
             ws.send_json({"type": "error"})
             assert ws.receive_json()["type"] == "end"
-        ended = next_ended(observer)
+        ended = expect_states(observer, "thinking", "sent", "thinking", "sent", "ended")[-1]
         assert ended["scene"] == "END"
         assert ended["reason"] == "relay_error"
 
@@ -579,4 +582,247 @@ def test_relay_errors_during_signoff_keep_the_signoff_reason(client):
             ws.send_json({"type": "error"})
             played(ws)
             assert ws.receive_json()["type"] == "end"
-        assert next_ended(observer)["reason"] == "signoff"
+        ended = expect_states(
+            observer,
+            "thinking",
+            "sent",
+            "thinking",
+            "sent",
+            "speaking",
+            "listening",
+            "ended",
+        )[-1]
+        assert ended["scene"] == "END"
+        assert ended["reason"] == "signoff"
+
+
+def test_playback_and_interrupt_state_transitions(client):
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        setup = admit(client, "CA-playback-interrupt")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            thinking, _ = expect_states(observer, "thinking", "sent")
+            call_id = thinking["id"]
+
+            info(ws, "agentSpeaking", True)
+            info(ws, "agentSpeaking", False)
+            expect_states(observer, "speaking", "listening", call_id=call_id)
+
+            assert "Sam" in line(ws, "Call me Sam")
+            expect_states(observer, "thinking", "sent", call_id=call_id)
+
+            ws.send_json({"type": "interrupt", "utteranceUntilInterrupt": ""})
+            expect_states(observer, "listening", call_id=call_id)
+
+            assert "Sam" in line(ws, "What's my name?")
+            expect_states(observer, "thinking", "sent", call_id=call_id)
+
+            info(ws, "agentSpeaking", True)
+            expect_states(observer, "speaking", call_id=call_id)
+            ws.send_json({"type": "interrupt", "utteranceUntilInterrupt": ""})
+            expect_states(observer, "listening", call_id=call_id)
+
+            assert "Sam" in line(ws, "What's my name?")
+            expect_states(observer, "thinking", "sent", call_id=call_id)
+            info(ws, "agentSpeaking", True)
+            expect_states(observer, "speaking", call_id=call_id)
+            assert "Sam" in line(ws, "What's my name?")
+            expect_states(observer, "thinking", "sent", call_id=call_id)
+
+            ws.send_json({"type": "error"})
+            assert "again" in line(ws)
+            expect_states(observer, "thinking", "sent", call_id=call_id)
+
+        expect_states(observer, "disconnected", call_id=call_id)
+        assert post(client, "CA-playback-interrupt", path="/voice/after").is_success
+        ended = expect_states(observer, "ended", call_id=call_id)[0]
+        assert ended["reason"] == "hangup"
+
+
+def test_disconnect_and_resumed_drop_state_transitions(client):
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        setup = admit(client, "CA-disconnect-resumed")
+
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            thinking, _ = expect_states(observer, "thinking", "sent")
+            call_id = thinking["id"]
+            info(ws, "agentSpeaking", True)
+            expect_states(observer, "speaking", call_id=call_id)
+        expect_states(observer, "disconnected", call_id=call_id)
+
+        with connect(client) as ws:
+            ws.send_json({**setup, "connectionType": "reconnect"})
+            expect_states(observer, "resumed", call_id=call_id)
+            ws.send_json({"type": "interrupt", "utteranceUntilInterrupt": ""})
+            expect_states(observer, "listening", call_id=call_id)
+        expect_states(observer, "disconnected", call_id=call_id)
+
+        with connect(client) as ws:
+            ws.send_json({**setup, "connectionType": "reconnect"})
+            expect_states(observer, "resumed", call_id=call_id)
+            assert "Sam" in line(ws, "Call me Sam")
+            expect_states(observer, "thinking", "sent", call_id=call_id)
+        expect_states(observer, "disconnected", call_id=call_id)
+
+        with connect(client) as ws:
+            ws.send_json({**setup, "connectionType": "reconnect"})
+            expect_states(observer, "resumed", call_id=call_id)
+        expect_states(observer, "disconnected", call_id=call_id)
+
+        assert post(client, "CA-disconnect-resumed", path="/voice/after").is_success
+        ended = expect_states(observer, "ended", call_id=call_id)[0]
+        assert ended["reason"] == "hangup"
+
+
+def test_signoff_reconnect_state_transition(client, monkeypatch):
+    monkeypatch.setattr("levi.server.SIGNOFF_START", 1.5)
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        setup = admit(client, "CA-signoff-reconnect")
+
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            thinking, _ = expect_states(observer, "thinking", "sent")
+            call_id = thinking["id"]
+            ws.send_json({"type": "dtmf", "digit": "0"})
+            assert "signing off" in line(ws)
+            expect_states(observer, "thinking", "sent", call_id=call_id)
+        expect_states(observer, "disconnected", call_id=call_id)
+
+        with connect(client) as ws:
+            ws.send_json({**setup, "connectionType": "reconnect"})
+            assert "signing off" in line(ws)
+            expect_states(observer, "resumed", "thinking", "sent", call_id=call_id)
+            played(ws)
+            assert ws.receive_json()["type"] == "end"
+            ended = expect_states(observer, "speaking", "listening", "ended", call_id=call_id)[-1]
+            assert ended["scene"] == "END"
+            assert ended["reason"] == "signoff"
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected"),
+    [
+        ("finishes", ("thinking", "sent", "speaking", "listening", "ended")),
+        ("never_starts", ("thinking", "sent", "ended")),
+        ("never_stops", ("thinking", "sent", "speaking", "ended")),
+    ],
+)
+def test_signoff_state_transitions(client, monkeypatch, mode, expected):
+    monkeypatch.setattr("levi.server.SIGNOFF_START", 0.15)
+    monkeypatch.setattr("levi.server.SIGNOFF_FINISH", 0.25)
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        setup = admit(client, f"CA-signoff-{mode}")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            thinking, _ = expect_states(observer, "thinking", "sent")
+            call_id = thinking["id"]
+
+            ws.send_json({"type": "dtmf", "digit": "0"})
+            assert "signing off" in line(ws)
+            if mode == "finishes":
+                played(ws)
+            elif mode == "never_stops":
+                info(ws, "agentSpeaking", True)
+            assert ws.receive_json()["type"] == "end"
+
+            ended = expect_states(observer, *expected, call_id=call_id)[-1]
+            assert ended["scene"] == "END"
+            assert ended["reason"] == "signoff"
+
+
+def test_active_call_hangup_state_transition(client):
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        setup = admit(client, "CA-active-hangup")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            thinking, _ = expect_states(observer, "thinking", "sent")
+            call_id = thinking["id"]
+
+            assert post(client, "CA-active-hangup", path="/voice/after").is_success
+            ended = expect_states(observer, "ended", call_id=call_id)[0]
+            assert ended["scene"] == "END"
+            assert ended["reason"] == "hangup"
+
+        # Closing /ws after discard() must not publish a stray disconnected event.
+        admit(client, "CA-active-hangup-check", "+12025550191")
+        assert post(
+            client, "CA-active-hangup-check", "+12025550191", path="/voice/after"
+        ).is_success
+        next_ev = recv_state(observer)
+        assert next_ev["state"] == "ended"
+        assert next_ev["id"] != call_id
+
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+
+
+def test_async_agent_speaking_from_listening_and_resumed(client):
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        setup = admit(client, "CA-async-speaking")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            thinking, _ = expect_states(observer, "thinking", "sent")
+            call_id = thinking["id"]
+
+            played(ws)
+            expect_states(observer, "speaking", "listening", call_id=call_id)
+            info(ws, "agentSpeaking", True)
+            expect_states(observer, "speaking", call_id=call_id)
+        expect_states(observer, "disconnected", call_id=call_id)
+
+        with connect(client) as ws:
+            ws.send_json({**setup, "connectionType": "reconnect"})
+            expect_states(observer, "resumed", call_id=call_id)
+            info(ws, "agentSpeaking", True)
+            expect_states(observer, "speaking", call_id=call_id)
+        expect_states(observer, "disconnected", call_id=call_id)
+
+        assert post(client, "CA-async-speaking", path="/voice/after").is_success
+        ended = expect_states(observer, "ended", call_id=call_id)[0]
+        assert ended["reason"] == "hangup"
+
+
+def test_thinking_reentry_cancels_inflight_reply(client):
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        setup = admit(client, "CA-thinking-reentry")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            thinking, _ = expect_states(observer, "thinking", "sent")
+            call_id = thinking["id"]
+
+            ws.send_json({"type": "prompt", "voicePrompt": "I'm nervous", "last": True})
+            expect_states(observer, "thinking", call_id=call_id)
+
+            ws.send_json({"type": "dtmf", "digit": "0"})
+            reply = line(ws)
+            assert "signing off" in reply
+            assert "STALE" not in reply
+            played(ws)
+            assert ws.receive_json()["type"] == "end"
+
+            ended = expect_states(
+                observer,
+                "thinking",
+                "sent",
+                "speaking",
+                "listening",
+                "ended",
+                call_id=call_id,
+            )[-1]
+            assert ended["scene"] == "END"
+            assert ended["reason"] == "signoff"
