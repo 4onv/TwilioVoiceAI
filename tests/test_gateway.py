@@ -697,8 +697,8 @@ def test_signoff_reconnect_state_transition(client, monkeypatch):
 
         with connect(client) as ws:
             ws.send_json({**setup, "connectionType": "reconnect"})
-            assert "signing off" in line(ws)
             expect_states(observer, "resumed", "thinking", "sent", call_id=call_id)
+            assert "signing off" in line(ws)
             played(ws)
             assert ws.receive_json()["type"] == "end"
             ended = expect_states(observer, "speaking", "listening", "ended", call_id=call_id)[-1]
@@ -812,6 +812,7 @@ def test_thinking_reentry_cancels_inflight_reply(client):
             reply = line(ws)
             assert "signing off" in reply
             assert "STALE" not in reply
+            time.sleep(0.6)  # Long enough for an uncancelled reply to arrive.
             played(ws)
             assert ws.receive_json()["type"] == "end"
 
@@ -826,3 +827,40 @@ def test_thinking_reentry_cancels_inflight_reply(client):
             )[-1]
             assert ended["scene"] == "END"
             assert ended["reason"] == "signoff"
+
+
+@pytest.mark.parametrize("event", ["prompt", "interrupt"])
+def test_slow_reply_is_dropped_after_a_new_turn_or_interrupt(client, event):
+    with watch(client) as observer:
+        assert recv_state(observer)["type"] == "snapshot"
+        with connect(client) as ws:
+            ws.send_json(admit(client, f"CA-slow-{event}"))
+            line(ws)
+            ws.send_json({"type": "prompt", "voicePrompt": "I'm nervous", "last": True})
+            expect_states(observer, "thinking", "sent", "thinking")
+            if event == "prompt":
+                assert "call you" in line(ws, "What's my name?")
+                expect_states(observer, "thinking", "sent")
+            else:
+                ws.send_json({"type": "interrupt", "utteranceUntilInterrupt": ""})
+                expect_states(observer, "listening")
+            time.sleep(0.6)
+            assert "husky" in line(ws, "Who's Blue?")
+            expect_states(observer, "thinking", "sent")
+
+
+def test_hangup_during_a_slow_reply_publishes_nothing_after_ended(client):
+    with watch(client) as observer:
+        assert recv_state(observer)["type"] == "snapshot"
+        with connect(client) as ws:
+            ws.send_json(admit(client, "CA-slow-hangup"))
+            line(ws)
+            ws.send_json({"type": "prompt", "voicePrompt": "I'm nervous", "last": True})
+            expect_states(observer, "thinking", "sent", "thinking")
+            assert post(client, "CA-slow-hangup", path="/voice/after").is_success
+            ended = expect_states(observer, "ended")[0]
+            assert ended["reason"] == "hangup"
+            time.sleep(0.6)
+        admit(client, "CA-next", "+12025550191")
+        post(client, "CA-next", "+12025550191", path="/voice/after")
+        assert expect_states(observer, "ended")[0]["id"] != ended["id"]
