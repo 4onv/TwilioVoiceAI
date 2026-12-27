@@ -170,7 +170,7 @@ def test_reconnect_state_feed_and_recovery(client):
     with client.websocket_connect(
         "/state", headers={"Authorization": f"Bearer {TOKEN}"}
     ) as observer:
-        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
 
         with connect(client) as ws:
             ws.send_json(setup)
@@ -500,6 +500,92 @@ def test_kill_switch_refuses_calls_and_sockets(tmp_path):
             pass
 
 
+def test_state_seq_monotonic_and_snapshot_baseline(client):
+    with watch(client) as first:
+        snap1 = recv_state(first)
+        assert snap1 == {"type": "snapshot", "seq": 0, "calls": []}
+        setup = admit(client, "CA-seq-base")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            ev1 = recv_state(first)
+            ev2 = recv_state(first)
+            assert (ev1["state"], ev1["seq"]) == ("thinking", 1)
+            assert (ev2["state"], ev2["seq"]) == ("sent", 2)
+
+            with watch(client) as second:
+                snap2 = recv_state(second)
+                assert snap2["type"] == "snapshot"
+                assert snap2["seq"] == 2
+                assert len(snap2["calls"]) == 1
+                assert "seq" not in snap2["calls"][0]
+
+                info(ws, "agentSpeaking", True)
+                for observer in (first, second):
+                    ev3 = recv_state(observer)
+                    assert (ev3["state"], ev3["seq"]) == ("speaking", 3)
+
+        assert recv_state(first)["seq"] == 4
+        assert post(client, "CA-seq-base", path="/voice/after").is_success
+        ended = recv_state(first)
+        assert (ended["state"], ended["reason"], ended["seq"]) == ("ended", "hangup", 5)
+
+
+def test_state_seq_detects_missed_updates_on_overflow(client, monkeypatch):
+    import threading
+
+    from starlette.websockets import WebSocket
+
+    real_send = WebSocket.send_json
+    paused = threading.Event()
+    release = threading.Event()
+    blocked_once = False
+
+    async def slow_send(self, data, mode="text"):
+        nonlocal blocked_once
+        if data.get("type") == "agent.state" and not blocked_once:
+            blocked_once = True
+            paused.set()
+            while not release.is_set():
+                await asyncio.sleep(0.01)
+        await real_send(self, data, mode=mode)
+
+    monkeypatch.setattr(WebSocket, "send_json", slow_send)
+
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
+        setup = admit(client, "CA-seq-overflow")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            assert paused.wait(timeout=2.0)
+            try:
+                # Queue capacity is 32; 36 more updates while send_json is blocked force drops.
+                for _ in range(18):
+                    played(ws)
+                # Synchronize with /ws so all 36 speaker events are published before releasing /state.
+                assert "Sam" in line(ws, "Call me Sam")
+            finally:
+                release.set()
+
+            first_ev = recv_state(observer)
+            second_ev = recv_state(observer)
+            assert first_ev["seq"] == 1
+            assert second_ev["seq"] > first_ev["seq"] + 1
+
+            seqs = [second_ev["seq"]]
+            while len(seqs) < 32:
+                seqs.append(recv_state(observer)["seq"])
+            assert seqs == list(range(second_ev["seq"], second_ev["seq"] + 32))
+
+            with watch(client) as fresh:
+                snap = recv_state(fresh)
+                assert snap["type"] == "snapshot"
+                assert snap["seq"] == seqs[-1]
+
+        assert post(client, "CA-seq-overflow", path="/voice/after").is_success
+
+
 @pytest.mark.parametrize(
     ("event", "state"),
     [
@@ -558,7 +644,7 @@ def test_playback_start_during_a_slow_reply(client):
 def test_unopened_call_is_hidden_but_publishes_ended(client, skip_time, reason):
     admit(client, "CA-unopened")
     with watch(client) as observer:
-        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
         if reason == "hangup":
             post(client, "CA-unopened", path="/voice/after")
         else:
