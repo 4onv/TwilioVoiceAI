@@ -13,6 +13,7 @@
   "scripts": {
     "build:shared": "npm run build -w @levi/shared",
     "dev": "npm run build:shared && concurrently -n bff,web -c yellow,cyan \"npm run dev -w @levi/server\" \"npm run dev -w @levi/web\"",
+    "dev:chat": "npm run build:shared && concurrently -k -n levi,web -c yellow,cyan \"cd .. && uv run uvicorn levi.chat:create_app --factory --host 127.0.0.1 --port 8090 --ws websockets-sansio\" \"npm run dev -w @levi/web\"",
     "dev:server": "npm run build:shared && npm run dev -w @levi/server",
     "dev:web": "npm run build:shared && npm run dev -w @levi/web",
     "typecheck": "npm run build:shared && npm run typecheck -w @levi/shared && npm run typecheck -w @levi/server && npm run typecheck -w @levi/web",

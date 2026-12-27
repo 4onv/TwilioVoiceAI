@@ -59,6 +59,7 @@ Only rung 4 tests sound and timing.
 npm --prefix docs ci && make docs        # http://127.0.0.1:5173
 make docs-build                          # fails on dead links
 cd frontend && npm ci && npm run dev     # The Booth, same port: stop the docs first
+npm run dev:chat                         # browser chat, from frontend/, same port
 ```
 
 The draft persona kit is not loaded by the code but can be validated:

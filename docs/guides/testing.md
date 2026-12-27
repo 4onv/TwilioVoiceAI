@@ -1,6 +1,6 @@
 # Testing and regression coverage
 
-The suite has **200 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+The suite has **212 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
 
 ```sh
 uv sync --locked
@@ -10,7 +10,7 @@ uv run pytest --collect-only -q
 uv run pytest -q
 ```
 
-Expect clean lint and formatting, then 200 collected and 200 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+Expect clean lint and formatting, then 212 collected and 212 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
 
 ## Dialogue and phrasing · 139
 
@@ -71,6 +71,14 @@ uv run pytest tests/test_gateway.py -v
 | `wind_down_can_start_while_levi_is_speaking`, `playback_start_during_a_slow_reply` | Publish the documented state order when a timer or playback event arrives mid-reply. |
 | `unopened_call_is_hidden_but_publishes_ended` | Runs **twice**: a call that never opened stays out of the snapshot but still reports `hangup` or `expired`. |
 | `relay_errors_during_signoff_keep_the_signoff_reason` | Errors during the sign-off do not change the end reason. |
+
+## Browser chat · 12
+
+```sh
+uv run pytest tests/test_chat.py -v
+```
+
+These cover a full chat, a saved topic after calling again, a refusal, “Forget me”, an empty message, a changed greeting after a restart, pages from other addresses and malformed messages. The page has its own tests in `frontend/web/src/__tests__/Chat.test.tsx`, run by `npm test` in `frontend/`.
 
 ## Storage and provider checks · 9
 

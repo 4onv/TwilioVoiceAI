@@ -9,10 +9,11 @@ The backend is one Python package, `levi`.
 | `levi/voice.py` | Optional Gemini phrasing and output checks | `phrase()`, `allowed()`, `Gemini`, `Output` |
 | `levi/memory.py` | Saves caller profiles in SQLite | `Memory`, `MemoryPort`, `caller_key()` |
 | `levi/config.py` | Loads and checks settings | `Settings` |
-| `levi/sim.py` | Text simulator | `python -m levi.sim` |
+| `levi/sim.py` | Text simulator, and the conversation loop it shares with the browser chat | `Chat`, `python -m levi.sim` |
+| `levi/chat.py` | Local service behind the browser chat page. Separate from the phone server. | `create_app()` |
 | `levi/preflight.py` | Checks local settings. `--public` exercises a trusted endpoint with a synthetic caller. `--model` makes one Gemini request. | `python -m levi.preflight` |
 | `examples/` | A Python `/state` reader and a local relay benchmark | `python -m examples.state_feed`, `python -m examples.benchmark` |
-| `frontend/` | The Booth: shared contract (`shared/`), Node server (`server/`) and React UI (`web/`). It is not part of the Python package. | `npm run dev` in `frontend/` |
+| `frontend/` | The Booth: shared contract (`shared/`), Node server (`server/`) and React UI (`web/`), plus the browser chat page (`web/chat.html`). It is not part of the Python package. | `npm run dev` in `frontend/` |
 
 The server and simulator use the same director, memory and phrasing code.
 
@@ -38,6 +39,20 @@ uv run python -m levi.sim --caller sam --db :memory:
 
 Type `/call` to hang up and redial, or `/quit` to exit. Each reply shows the scene and where
 the words came from, such as `[HANG / script]`. The simulator has no audio, timers or reconnects.
+
+## Browser chat
+
+`npm run dev:chat` in `frontend/` starts `levi/chat.py` on port 8090 and the page at `http://127.0.0.1:5173/chat.html`. See [Try Levi](../getting-started/try-it.md#chat-in-the-browser).
+
+The page opens one WebSocket per call at `/talk`:
+
+| Step | Message |
+|---|---|
+| Page starts the call | `{"caller": "<random ID kept in the browser tab>"}` |
+| Levi speaks | `{"text": "...", "ended": false}` |
+| Caller types | `{"text": "..."}` |
+
+When `ended` is `true`, the service closes the socket. A message in any other shape closes it with `1008`. Pages from other addresses are refused with HTTP `403`. Saved notes stay in memory and are gone when the service stops. It never reads `.env` or calls Gemini.
 
 ## Director
 
