@@ -46,6 +46,7 @@ function keywords(text: string) {
 }
 
 export function grounded(answer: string, note: string) {
+  if (/^(?:<think>\s*<\/think>)?\s*(?:no|nope)\b/i.test(answer)) return false;
   const known = keywords(note);
   return [...keywords(answer)].some(word => known.has(word));
 }

@@ -69,7 +69,7 @@ In `frontend/web/src/chat/`:
 2. `brain.worker.ts` loads Qwen3 0.6B and a small embedding model with WebLLM, off the main thread.
 3. `brain.ts` turns each note's description into a vector and keeps them in memory. There are only a few dozen, so there is no database.
 4. The character and examples are prefilled at load and again after each reply, so a turn only adds the caller's words and up to two matching notes.
-5. If a question matches a note in Levi's own words and the answer shares nothing with it, he says the note.
+5. If a question matches a note in Levi's own words and the answer starts with “No” or shares nothing with it, he says the note.
 
 `ABOUT` in `levi/notes.py` holds the plain-word description each note is found by. Earlier turns are not passed to the model, because it starts repeating itself.
 

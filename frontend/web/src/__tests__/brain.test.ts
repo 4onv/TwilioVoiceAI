@@ -85,6 +85,8 @@ it("says the note itself when a question gets an unrelated answer", async () => 
   expect(await draft({ caller: "Got a dog?", said: "" })).toBe("Blue's my husky.");
   expect(await draft({ caller: "I walked my dog", said: "" })).toBe("Draft.");
   expect(await draft({ caller: "How's work?", said: "" })).toBe("Draft.");
+  engine.complete.mockResolvedValueOnce("<think>\n\n</think>\n\nNo, I don't have a husky.");
+  expect(await draft({ caller: "Got a dog?", said: "" })).toBe("Blue's my husky.");
   engine.complete.mockResolvedValueOnce("I have a husky!");
   expect(await draft({ caller: "Got a dog?", said: "" })).toBe("I have a husky!");
 });
