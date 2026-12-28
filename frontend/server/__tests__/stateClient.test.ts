@@ -478,4 +478,61 @@ describe("UpstreamStateClient", () => {
     await waitFor(() => deltas.length === 2);
     expect(store.getSnapshot().calls[0]?.state).toBe("listening");
   });
+
+  it("ignores a repeated or older seq", async () => {
+    const upstream = await startMockUpstream();
+    upstream.setSnapshotSeqProvider(() => 10);
+    cleanups.push(() => upstream.close());
+    const deltas: UpstreamAgentState[] = [];
+    const snapshots: UpstreamSnapshot[] = [];
+    const client = new UpstreamStateClient({
+      url: upstream.url,
+      token: VALID_TOKEN,
+      onStatus: () => {},
+      onSnapshot: (snap) => snapshots.push(snap),
+      onAgentState: (ev) => deltas.push(ev),
+    });
+    cleanups.push(() => client.stop());
+    client.start();
+    await waitFor(() => snapshots.length === 1);
+
+    const sock = upstream.activeSockets()[0]!;
+    for (const seq of [9, 10, 11, 11, 12]) {
+      sock.send(
+        JSON.stringify({ type: "agent.state", seq, id: "conn-1", scene: "HANG", state: "sent" })
+      );
+    }
+    await waitFor(() => deltas.some((ev) => ev.seq === 12));
+    expect(deltas.map((ev) => ev.seq)).toEqual([11, 12]);
+    expect(upstream.connectionCount()).toBe(1);
+  });
+
+  it("does not reconnect when stopped right after a seq gap", async () => {
+    const upstream = await startMockUpstream();
+    upstream.setSnapshotSeqProvider(() => 10);
+    cleanups.push(() => upstream.close());
+    const statuses: SourceStatus[] = [];
+    const snapshots: UpstreamSnapshot[] = [];
+    const client = new UpstreamStateClient({
+      url: upstream.url,
+      token: VALID_TOKEN,
+      baseBackoffMs: 50,
+      maxBackoffMs: 50,
+      jitterRatio: 0,
+      onStatus: (status) => statuses.push(status),
+      onSnapshot: (snap) => snapshots.push(snap),
+      onAgentState: () => {},
+    });
+    cleanups.push(() => client.stop());
+    client.start();
+    await waitFor(() => snapshots.length === 1);
+    upstream.activeSockets()[0]!.send(
+      JSON.stringify({ type: "agent.state", seq: 20, id: "conn-1", scene: "HANG", state: "sent" })
+    );
+    await waitFor(() => statuses.includes("reconnecting"));
+    client.stop();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(upstream.connectionCount()).toBe(1);
+    expect(statuses.at(-1)).toBe("offline");
+  });
 });
