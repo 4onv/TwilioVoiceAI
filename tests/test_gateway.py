@@ -1,11 +1,12 @@
 import asyncio
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from xml.etree import ElementTree as ET
 
 import pytest
 from fastapi.testclient import TestClient
-from starlette.websockets import WebSocketDisconnect
+from starlette.websockets import WebSocket, WebSocketDisconnect
 from twilio.request_validator import RequestValidator
 
 from levi.config import Settings
@@ -180,7 +181,7 @@ def test_reconnect_state_feed_and_recovery(client):
     with client.websocket_connect(
         "/state", headers={"Authorization": f"Bearer {TOKEN}"}
     ) as observer:
-        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
 
         with connect(client) as ws:
             ws.send_json(setup)
@@ -503,6 +504,125 @@ def test_kill_switch_refuses_calls_and_sockets(tmp_path):
             pass
 
 
+def test_state_seq_monotonic_and_snapshot_baseline(client):
+    with watch(client) as first:
+        snap1 = recv_state(first)
+        assert snap1 == {"type": "snapshot", "seq": 0, "calls": []}
+        setup = admit(client, "CA-seq-base")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            ev1 = recv_state(first)
+            ev2 = recv_state(first)
+            assert (ev1["state"], ev1["seq"]) == ("thinking", 1)
+            assert (ev2["state"], ev2["seq"]) == ("sent", 2)
+
+            with watch(client) as second:
+                snap2 = recv_state(second)
+                assert snap2["type"] == "snapshot"
+                assert snap2["seq"] == 2
+                assert len(snap2["calls"]) == 1
+                assert "seq" not in snap2["calls"][0]
+
+                info(ws, "agentSpeaking", True)
+                for observer in (first, second):
+                    ev3 = recv_state(observer)
+                    assert (ev3["state"], ev3["seq"]) == ("speaking", 3)
+
+        assert recv_state(first)["seq"] == 4
+        assert post(client, "CA-seq-base", path="/voice/after").is_success
+        ended = recv_state(first)
+        assert (ended["state"], ended["reason"], ended["seq"]) == ("ended", "hangup", 5)
+
+
+def test_state_update_during_the_snapshot_arrives_once(client, monkeypatch):
+    real_task = asyncio.create_task
+    paused, release = threading.Event(), threading.Event()
+
+    def slow_stream(coro, **kwargs):
+        if coro.__name__ != "stream":
+            return real_task(coro, **kwargs)
+
+        async def later():
+            paused.set()
+            while not release.is_set():
+                await asyncio.sleep(0.01)
+            await coro
+
+        return real_task(later(), **kwargs)
+
+    with connect(client) as ws:
+        ws.send_json(admit(client, "CA-seq-race"))
+        line(ws)
+        monkeypatch.setattr(asyncio, "create_task", slow_stream)
+        with watch(client) as observer:
+            try:
+                assert paused.wait(timeout=2.0)
+                info(ws, "agentSpeaking", True)
+                assert "Sam" in line(ws, "Call me Sam")
+            finally:
+                release.set()
+            snapshot = recv_state(observer)
+            assert (snapshot["seq"], snapshot["calls"][0]["state"]) == (2, "sent")
+            after = [recv_state(observer) for _ in range(3)]
+            assert [(e["seq"], e["state"]) for e in after] == [
+                (3, "speaking"),
+                (4, "thinking"),
+                (5, "sent"),
+            ]
+
+
+def test_state_seq_detects_missed_updates_on_overflow(client, monkeypatch):
+    real_send = WebSocket.send_json
+    paused = threading.Event()
+    release = threading.Event()
+    blocked_once = False
+
+    async def slow_send(self, data, mode="text"):
+        nonlocal blocked_once
+        if data.get("type") == "agent.state" and not blocked_once:
+            blocked_once = True
+            paused.set()
+            while not release.is_set():
+                await asyncio.sleep(0.01)
+        await real_send(self, data, mode=mode)
+
+    monkeypatch.setattr(WebSocket, "send_json", slow_send)
+
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
+        setup = admit(client, "CA-seq-overflow")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            assert paused.wait(timeout=2.0)
+            try:
+                # Queue capacity is 32; 36 more updates while send_json is blocked force drops.
+                for _ in range(18):
+                    played(ws)
+                # Synchronize with /ws so all 36 speaker events are published before releasing /state.
+                assert "Sam" in line(ws, "Call me Sam")
+            finally:
+                release.set()
+
+            first_ev = recv_state(observer)
+            second_ev = recv_state(observer)
+            assert first_ev["seq"] == 1
+            assert second_ev["seq"] > first_ev["seq"] + 1
+
+            seqs = [second_ev["seq"]]
+            while len(seqs) < 32:
+                seqs.append(recv_state(observer)["seq"])
+            assert seqs == list(range(second_ev["seq"], second_ev["seq"] + 32))
+
+            with watch(client) as fresh:
+                snap = recv_state(fresh)
+                assert snap["type"] == "snapshot"
+                assert snap["seq"] == seqs[-1]
+
+        assert post(client, "CA-seq-overflow", path="/voice/after").is_success
+
+
 @pytest.mark.parametrize(
     ("event", "state"),
     [
@@ -561,7 +681,7 @@ def test_playback_start_during_a_slow_reply(client):
 def test_unopened_call_is_hidden_but_publishes_ended(client, skip_time, reason):
     admit(client, "CA-unopened")
     with watch(client) as observer:
-        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
         if reason == "hangup":
             post(client, "CA-unopened", path="/voice/after")
         else:
@@ -598,7 +718,7 @@ def test_relay_errors_during_signoff_keep_the_signoff_reason(client):
 
 def test_playback_and_interrupt_state_transitions(client):
     with watch(client) as observer:
-        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
         setup = admit(client, "CA-playback-interrupt")
         with connect(client) as ws:
             ws.send_json(setup)
@@ -643,7 +763,7 @@ def test_playback_and_interrupt_state_transitions(client):
 
 def test_disconnect_and_resumed_drop_state_transitions(client):
     with watch(client) as observer:
-        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
         setup = admit(client, "CA-disconnect-resumed")
 
         with connect(client) as ws:
@@ -682,7 +802,7 @@ def test_disconnect_and_resumed_drop_state_transitions(client):
 def test_signoff_reconnect_state_transition(client, monkeypatch):
     monkeypatch.setattr("levi.server.SIGNOFF_START", 1.5)
     with watch(client) as observer:
-        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
         setup = admit(client, "CA-signoff-reconnect")
 
         with connect(client) as ws:
@@ -718,7 +838,7 @@ def test_signoff_state_transitions(client, monkeypatch, mode, expected):
     monkeypatch.setattr("levi.server.SIGNOFF_START", 0.15)
     monkeypatch.setattr("levi.server.SIGNOFF_FINISH", 0.25)
     with watch(client) as observer:
-        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
         setup = admit(client, f"CA-signoff-{mode}")
         with connect(client) as ws:
             ws.send_json(setup)
@@ -741,7 +861,7 @@ def test_signoff_state_transitions(client, monkeypatch, mode, expected):
 
 def test_active_call_hangup_state_transition(client):
     with watch(client) as observer:
-        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
         setup = admit(client, "CA-active-hangup")
         with connect(client) as ws:
             ws.send_json(setup)
@@ -764,12 +884,12 @@ def test_active_call_hangup_state_transition(client):
         assert next_ev["id"] != call_id
 
     with watch(client) as observer:
-        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        assert recv_state(observer) == {"type": "snapshot", "seq": next_ev["seq"], "calls": []}
 
 
 def test_async_agent_speaking_from_listening_and_resumed(client):
     with watch(client) as observer:
-        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
         setup = admit(client, "CA-async-speaking")
         with connect(client) as ws:
             ws.send_json(setup)
@@ -797,7 +917,7 @@ def test_async_agent_speaking_from_listening_and_resumed(client):
 
 def test_thinking_reentry_cancels_inflight_reply(client):
     with watch(client) as observer:
-        assert recv_state(observer) == {"type": "snapshot", "calls": []}
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
         setup = admit(client, "CA-thinking-reentry")
         with connect(client) as ws:
             ws.send_json(setup)

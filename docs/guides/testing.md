@@ -1,6 +1,6 @@
 # Testing and regression coverage
 
-The suite has **212 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+The suite has **215 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
 
 ```sh
 uv sync --locked
@@ -10,7 +10,7 @@ uv run pytest --collect-only -q
 uv run pytest -q
 ```
 
-Expect clean lint and formatting, then 212 collected and 212 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+Expect clean lint and formatting, then 215 collected and 215 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
 
 ## Dialogue and phrasing · 139
 
@@ -45,7 +45,7 @@ The remaining **101** cases check one phrase each, including phrases that must *
 | `new_topic_does_not_restart_the_wind_down` | One time warning, and the save question survives it. |
 | `output_filter` | Model text cannot claim to be human or to have saved something. |
 
-## Gateway · 44
+## Gateway · 47
 
 ```sh
 uv run pytest tests/test_gateway.py -v
@@ -71,6 +71,8 @@ uv run pytest tests/test_gateway.py -v
 | `wind_down_can_start_while_levi_is_speaking`, `playback_start_during_a_slow_reply` | Publish the documented state order when a timer or playback event arrives mid-reply. |
 | `unopened_call_is_hidden_but_publishes_ended` | Runs **twice**: a call that never opened stays out of the snapshot but still reports `hangup` or `expired`. |
 | `relay_errors_during_signoff_keep_the_signoff_reason` | Errors during the sign-off do not change the end reason. |
+| `state_seq_monotonic_and_snapshot_baseline`, `state_seq_detects_missed_updates_on_overflow` | Verify `/state` sequence numbers increment monotonically from each snapshot baseline and expose gaps when a slow observer overflows the 32-item queue. |
+| `state_update_during_the_snapshot_arrives_once` | An update published while the snapshot is being sent is delivered after it, not in both. |
 | `playback_and_interrupt_state_transitions`, `disconnect_and_resumed_drop_state_transitions`, `signoff_reconnect_state_transition`, `signoff_state_transitions`, `active_call_hangup_state_transition`, `async_agent_speaking_from_listening_and_resumed`, `thinking_reentry_cancels_inflight_reply` | Verify the remaining `Call.state` transitions on `/state`: playback and barge-in, disconnects from `speaking`/`listening`/`resumed`, idle-prompt and sign-off reconnects, all three sign-off endings, active-call hangup, out-of-order `agentSpeaking` from `listening`/`resumed`, and `thinking` re-entry cancellation. |
 | `slow_reply_is_dropped_after_a_new_turn_or_interrupt` | Runs **twice**: a reply still being prepared is never sent after a new caller turn or an interruption. |
 | `hangup_during_a_slow_reply_publishes_nothing_after_ended` | `ended` is the last event for a call, even if a reply was in progress. |

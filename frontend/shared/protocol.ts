@@ -113,6 +113,7 @@ export function formatCallAlias(id: string): string {
 
 const CallIdSchema = z.string().trim().min(1).max(64);
 const IsoTimestampSchema = z.string().datetime({ offset: true });
+const SeqSchema = z.number().int().nonnegative();
 const EndReasonSchema = z.enum(["signoff", "hangup", "expired", "relay_error"]);
 const reasonLabels: Record<z.infer<typeof EndReasonSchema>, string> = {
   signoff: "Signed off",
@@ -129,6 +130,7 @@ export function callStatus(call: CallRecord): string {
 
 export const UpstreamAgentStateSchema = z.object({
   type: z.literal("agent.state"),
+  seq: SeqSchema.optional(),
   id: CallIdSchema,
   scene: SceneSchema,
   state: AgentStateSchema,
@@ -139,6 +141,7 @@ export type UpstreamAgentState = z.infer<typeof UpstreamAgentStateSchema>;
 
 export const UpstreamSnapshotSchema = z.object({
   type: z.literal("snapshot"),
+  seq: SeqSchema.optional(),
   calls: z.array(UpstreamAgentStateSchema),
 });
 export type UpstreamSnapshot = z.infer<typeof UpstreamSnapshotSchema>;
