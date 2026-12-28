@@ -1,6 +1,6 @@
 # Testing and regression coverage
 
-The suite has **215 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+The suite has **256 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
 
 ```sh
 uv sync --locked
@@ -10,7 +10,7 @@ uv run pytest --collect-only -q
 uv run pytest -q
 ```
 
-Expect clean lint and formatting, then 215 collected and 215 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+Expect clean lint and formatting, then 256 collected and 256 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
 
 ## Dialogue and phrasing · 139
 
@@ -76,6 +76,14 @@ uv run pytest tests/test_gateway.py -v
 | `playback_and_interrupt_state_transitions`, `disconnect_and_resumed_drop_state_transitions`, `signoff_reconnect_state_transition`, `signoff_state_transitions`, `active_call_hangup_state_transition`, `async_agent_speaking_from_listening_and_resumed`, `thinking_reentry_cancels_inflight_reply` | Verify the remaining `Call.state` transitions on `/state`: playback and barge-in, disconnects from `speaking`/`listening`/`resumed`, idle-prompt and sign-off reconnects, all three sign-off endings, active-call hangup, out-of-order `agentSpeaking` from `listening`/`resumed`, and `thinking` re-entry cancellation. |
 | `slow_reply_is_dropped_after_a_new_turn_or_interrupt` | Runs **twice**: a reply still being prepared is never sent after a new caller turn or an interruption. |
 | `hangup_during_a_slow_reply_publishes_nothing_after_ended` | `ended` is the last event for a call, even if a reply was in progress. |
+
+## Browser chat · 41
+
+```sh
+uv run pytest tests/test_chat.py tests/test_notes.py -v
+```
+
+These cover a full chat, a saved topic after calling again, a refusal, “Forget me”, an empty message, a changed greeting after a restart, pages from other addresses and malformed messages. With the browser model on, they check that crisis, age, identity and “Forget me” replies never reach the model, that unsafe or empty drafts give way to Levi's own line or the script, that detailed questions get longer answers, and that a late draft never answers a later turn. The page has its own tests in `Chat.test.tsx`, `brain.test.ts` and `download.test.ts` under `frontend/web/src/__tests__/`, run by `npm test` in `frontend/`.
 
 ## Storage and provider checks · 9
 

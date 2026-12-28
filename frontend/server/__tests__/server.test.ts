@@ -257,13 +257,17 @@ describe("BFF HTTP & SSE server", () => {
     });
 
     // Reset cancels pending timers and broadcasts a fresh empty snapshot
+    const snapshots = () => tab1.events.filter((e) => e.type === "snapshot").length;
+    const snapshotsBeforeScenario = snapshots();
     await httpRequest({
       port,
       method: "POST",
       path: "/api/demo/scenario/reconnect_recovery",
       headers: { Origin: "http://127.0.0.1:5173" },
     });
-    const snapshotsBeforeReset = tab1.events.filter((e) => e.type === "snapshot").length;
+    // The scenario sends its own empty snapshot first. Don't mistake it for the reset.
+    await waitFor(() => snapshots() > snapshotsBeforeScenario);
+    const snapshotsBeforeReset = snapshots();
     const resetRes = await httpRequest({
       port,
       method: "POST",

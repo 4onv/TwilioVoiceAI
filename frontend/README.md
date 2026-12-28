@@ -37,6 +37,20 @@ Open **http://127.0.0.1:5173** in your browser:
 
 ---
 
+## Chat With Levi
+
+A separate page where you type to Levi and he answers with scripted replies, or with a small model that runs in the browser. It needs `uv` and does not use the Booth server.
+
+```sh
+cd frontend
+npm ci
+npm run dev:chat
+```
+
+Open **http://127.0.0.1:5173/chat.html**. This starts the chat service (`levi/chat.py`) on port `8090` along with Vite, so stop `npm run dev` first. The page is in `web/src/chat/`. **Use AI model** needs WebGPU and downloads about 400 MB the first time.
+
+---
+
 ## 2. Live Mode Setup (Connected to FastAPI `/state`)
 
 1. Start the Levi FastAPI backend from the repository root with a dedicated 32+ character `STATE_TOKEN` (keep all secrets out of Git):

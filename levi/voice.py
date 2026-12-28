@@ -42,12 +42,12 @@ HUMAN_CLAIM = re.compile(
 )
 
 
-def allowed(line):
+def allowed(line, sentences=2, length=260):
     line = line.replace("’", "'")
     return (
         bool(line.strip())
-        and len(line) <= 260
-        and len(re.findall(r"[.!?]+", line)) <= 2
+        and len(line) <= length
+        and len(re.findall(r"[.!?]+", line)) <= sentences
         and not re.search(
             r"https?:|www\.|[\d#*<>{}\[\]\x60]|language model|as an ai|system prompt|\bi(?:'ve| have)?(?: just| already)? (?:saved|deleted|remember)|i'll remember|i'll save|girlfriend|boyfriend|sexy|flirt",
             line,
@@ -96,7 +96,7 @@ class Gemini:
             raise ValueError("The stream closed before the reply was complete")
 
 
-async def phrase(kit, s, plan, model=None, timeout=2.5):
+async def phrase(kit, s, plan, model=None, timeout=2.5, sentences=2, length=260):
     if not model or not plan.improvise:
         return Output(plan.text, "script")
     start = time.monotonic()
@@ -108,11 +108,11 @@ async def phrase(kit, s, plan, model=None, timeout=2.5):
                 if first is None:
                     first = round((time.monotonic() - start) * 1000)
                 text += part
-                if len(text) > 260:
+                if len(text) > length:
                     break
         # Check the entire short response before any untrusted words reach the phone.
         recent = [line for role, line in s.history if role == "model"][-2:]
-        if allowed(text) and text.strip() not in recent:
+        if allowed(text, sentences, length) and text.strip() not in recent:
             return Output(text.strip(), "model", first)
         return Output(plan.text, "guard", first)
     except (

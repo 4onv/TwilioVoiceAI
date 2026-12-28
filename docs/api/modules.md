@@ -9,10 +9,12 @@ The backend is one Python package, `levi`.
 | `levi/voice.py` | Optional Gemini phrasing and output checks | `phrase()`, `allowed()`, `Gemini`, `Output` |
 | `levi/memory.py` | Saves caller profiles in SQLite | `Memory`, `MemoryPort`, `caller_key()` |
 | `levi/config.py` | Loads and checks settings | `Settings` |
-| `levi/sim.py` | Text simulator | `python -m levi.sim` |
+| `levi/sim.py` | Text simulator, and the conversation loop it shares with the browser chat | `Chat`, `python -m levi.sim` |
+| `levi/notes.py` | Turns `personas/levi.yaml` into short notes for the browser model | `load_character()` |
+| `levi/chat.py` | Local service behind the browser chat page. Separate from the phone server. | `create_app()` |
 | `levi/preflight.py` | Checks local settings. `--public` exercises a trusted endpoint with a synthetic caller. `--model` makes one Gemini request. | `python -m levi.preflight` |
 | `examples/` | A Python `/state` reader and a local relay benchmark | `python -m examples.state_feed`, `python -m examples.benchmark` |
-| `frontend/` | The Booth: shared contract (`shared/`), Node server (`server/`) and React UI (`web/`). It is not part of the Python package. | `npm run dev` in `frontend/` |
+| `frontend/` | The Booth: shared contract (`shared/`), Node server (`server/`) and React UI (`web/`), plus the browser chat page (`web/chat.html`). It is not part of the Python package. | `npm run dev` in `frontend/` |
 
 The server and simulator use the same director, memory and phrasing code.
 
@@ -38,6 +40,41 @@ uv run python -m levi.sim --caller sam --db :memory:
 
 Type `/call` to hang up and redial, or `/quit` to exit. Each reply shows the scene and where
 the words came from, such as `[HANG / script]`. The simulator has no audio, timers or reconnects.
+
+## Browser chat
+
+`npm run dev:chat` in `frontend/` starts `levi/chat.py` on port 8090 and the page at `http://127.0.0.1:5173/chat.html`. See [Try Levi](../getting-started/try-it.md#chat-in-the-browser).
+
+The page opens one WebSocket per call at `/talk`:
+
+| Step | Message |
+|---|---|
+| Page starts the call | `{"caller": "<random ID kept in the browser tab>"}` |
+| Levi speaks | `{"text": "...", "ended": false, "source": "script"}` |
+| Caller types | `{"text": "...", "model": false}` |
+| Service asks the page for a draft | `{"ask": {"id": 1, "caller": "...", "said": "...", "before": "...", "detailed": false}}` |
+| Page answers | `{"id": 1, "draft": "...", "spare": "..."}` |
+
+When `ended` is `true`, the service closes the socket. A message in any other shape closes it with `1008`. Pages from other addresses are refused with HTTP `403`. Saved notes stay in memory and are gone when the service stops. It never reads `.env` or calls Gemini.
+
+### The browser model
+
+`model` is `true` once the page has loaded its own model. The director still decides every turn. Only turns it marks as open-ended ask for a draft, so crisis, age, identity, memory and goodbye replies always come from the script. `source` is `model` when a draft was used.
+
+A draft is cut to two finished sentences and must pass `allowed()`. If it fails or is empty, Levi says `spare`, the closest line of his own from `personas/levi.yaml`. If that fails too, or the page takes over 30 seconds, he says the scripted line.
+
+`detailed` is `true` when the caller writes 18 words or more, or asks for detail (“describe”, “explain”, “tell me everything”). The limit is then four sentences and 520 characters. Phone calls always keep the two-sentence limit.
+
+In `frontend/web/src/chat/`:
+
+1. `GET /character` returns the character text, the example replies and the notes, all from `personas/levi.yaml`.
+2. `brain.worker.ts` loads Qwen3 0.6B and a small embedding model with WebLLM, off the main thread.
+3. `download.ts` fetches the model files and counts the bytes for the progress bar. A dropped file is tried again, and finished files are kept.
+4. `brain.ts` turns each phrase that describes a note into a vector and keeps them in memory. There are only a few dozen notes, so there is no database. Casual typing (“whats ur fav”) is written out before the lookup.
+5. The character and examples are prefilled at load. The chat carries on for up to three turns and then starts again from the character, because a model this small begins to repeat itself. A short follow-up still gets the last exchange.
+6. If a question matches a note in Levi's own words and the answer shares nothing with it, or the answer is a flat “No”, he says the note.
+
+`ABOUT` in `levi/notes.py` holds the phrases each note is found by, separated by commas.
 
 ## Director
 

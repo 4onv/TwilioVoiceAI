@@ -25,11 +25,11 @@ Code wins over docs. `docs/api/index.md` → "Built today vs target" is the stat
 
 | Path | What | Status |
 |---|---|---|
-| `levi/` | `server.py`, `director.py`, `voice.py`, `memory.py`, `config.py`, `sim.py`, `preflight.py` | Built |
+| `levi/` | `server.py`, `director.py`, `voice.py`, `memory.py`, `config.py`, `sim.py`, `chat.py`, `notes.py`, `preflight.py` | Built |
 | `personas/levi.yaml` | The one persona file the code loads | Built |
-| `tests/` | `test_engine.py` (+ `transcripts.yaml`), `test_gateway.py`, `test_storage.py`, `test_cli.py`, `test_loopback.py` | Built |
+| `tests/` | `test_engine.py` (+ `transcripts.yaml`), `test_gateway.py`, `test_storage.py`, `test_cli.py`, `test_chat.py`, `test_notes.py`, `test_loopback.py` | Built |
 | `examples/` | `/state` reader, local benchmark | Built |
-| `frontend/` | The Booth: `shared/`, `server/`, `web/` | Built, loopback only |
+| `frontend/` | The Booth: `shared/`, `server/`, `web/`. Browser chat: `web/chat.html`, `web/src/chat/` | Built, loopback only |
 | `docs/` | VitePress handbook | Mixed |
 | `docs/proposed_architecture/` | Draft persona kit, schemas, 29 draft transcripts, old MkDocs files | Target, not loaded, excluded from the site |
 | `Dockerfile`, `compose.yaml`, `.dockerignore` | The server in a container, memory in the `levi-data` volume | Built |
@@ -39,8 +39,9 @@ Code wins over docs. `docs/api/index.md` → "Built today vs target" is the stat
 
 ```sh
 uv sync --locked
-make check          # ruff, format check, pytest (215 tests)
+make check          # ruff, format check, pytest (256 tests)
 make sim            # text simulator
+cd frontend && npm run dev:chat   # chat in the browser, after npm ci
 make dev            # gateway on 127.0.0.1:8080, one worker only
 docker compose up   # the same gateway in a container
 make docs-build     # fails on dead links
@@ -55,7 +56,7 @@ uv run python -m levi.preflight
 | Route, frame or `/state` field | `docs/api/http.md`, `docs/api/websocket.md`, `frontend/shared/protocol.ts`, `docs/guides/frontend.md`, `tests/test_gateway.py` |
 | Setting in `levi/config.py` | `.env.example`, `docs/api/config.md`, tests |
 | Director rules, scenes, caps | `docs/api/modules.md`, `docs/architecture.md`, `docs/api/index.md`, `tests/transcripts.yaml`, `docs/guides/testing.md` |
-| `personas/levi.yaml` | `tests/transcripts.yaml` |
+| `personas/levi.yaml` | `tests/transcripts.yaml`, and `ABOUT` in `levi/notes.py` if an entry is added or renamed |
 | A file or folder the server needs at runtime | `Dockerfile`, `.dockerignore` |
 | Test count | `docs/guides/testing.md` (`uv run pytest --collect-only -q`) |
 | `frontend/` | `frontend/README.md`, `docs/guides/frontend.md` |
@@ -95,7 +96,7 @@ Operational pages open with: title, a one-line **Built** or **Target** label, an
 - `docs/architecture/*`: a "Target design" banner.
 - `docs/adr/*`: an "As built" section. Status changes need a team decision.
 
-Counts: 26 runnable scenarios (`tests/transcripts.yaml`), 29 draft transcripts (`docs/proposed_architecture/tests/transcripts/`), 215 pytest cases.
+Counts: 26 runnable scenarios (`tests/transcripts.yaml`), 29 draft transcripts (`docs/proposed_architecture/tests/transcripts/`), 256 pytest cases.
 
 ## Open documentation items
 
