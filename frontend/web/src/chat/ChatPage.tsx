@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Phone, SendHorizontal } from "lucide-react";
 import { useChat, type Status } from "./useChat";
+import { useModel } from "./useModel";
 
 const names = { levi: "Levi", you: "You" };
 
@@ -12,7 +13,8 @@ const labels: Record<Status, string> = {
 };
 
 export function ChatPage() {
-  const { lines, status, waiting, say, callAgain } = useChat();
+  const model = useModel();
+  const { lines, status, waiting, say, callAgain } = useChat(model);
   const [draft, setDraft] = useState("");
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -49,12 +51,26 @@ export function ChatPage() {
       </div>
     </header>
     <main className="shell chat">
+      <div className="model-bar">
+        {model.status === "ready" ? <>
+          <p>Levi is using an AI model on this computer.</p>
+          <button className="reset" onClick={model.turnOff}>Use script only</button>
+        </> : model.status === "loading" ? <>
+          <p id="model-loading">Loading the AI model. The first time is about 400 MB.</p>
+          <progress aria-labelledby="model-loading" value={model.progress || undefined} />
+        </> : <>
+          <p role={model.problem ? "alert" : undefined}>
+            {model.problem || "Levi is reading from a script."}
+          </p>
+          <button className="reset" onClick={model.start}>Use AI model</button>
+        </>}
+      </div>
       <section className="panel chat-panel" aria-label="Conversation">
         <div className="chat-log" ref={log} role="log" tabIndex={0} aria-label="Messages">
           {lines.map((line, i) => line.from === "note"
             ? <p key={i} className="chat-note micro">{line.text}</p>
             : <p key={i} className="bubble" data-from={line.from}>
-              <span className="micro">{names[line.from]}</span>{line.text}
+              <span className="micro">{names[line.from]}{line.ai && " · AI model"}</span>{line.text}
             </p>)}
           {waiting && <p className="chat-wait">Levi is thinking…</p>}
         </div>

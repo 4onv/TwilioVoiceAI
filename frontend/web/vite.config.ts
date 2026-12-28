@@ -22,6 +22,7 @@ const local = {
   proxy: {
     "/events": events,
     "/api": bff,
+    "/character": "http://127.0.0.1:8090",
     "/talk": { target: "ws://127.0.0.1:8090", ws: true },
   },
 };
@@ -30,5 +31,6 @@ export default {
   plugins: [react(), tailwindcss()],
   server: local,
   preview: local,
+  worker: { format: "es" as const },
   build: { rollupOptions: { input: ["index.html", "chat.html"] } },
 };

@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
+import type { Model } from "./useModel";
 
-const ReplySchema = z.object({ text: z.string(), ended: z.boolean() });
+const FrameSchema = z.union([
+  z.object({ text: z.string(), ended: z.boolean(), source: z.string() }),
+  z.object({ ask: z.object({ id: z.number(), caller: z.string(), said: z.string() }) }),
+]);
 
-function parseReply(data: string) {
+function parseFrame(data: string) {
   try {
-    return ReplySchema.parse(JSON.parse(data));
+    return FrameSchema.parse(JSON.parse(data));
   } catch {
     return null;
   }
@@ -14,6 +18,7 @@ function parseReply(data: string) {
 export interface Line {
   from: "levi" | "you" | "note";
   text: string;
+  ai?: boolean;
 }
 
 export type Status = "connecting" | "open" | "ended" | "lost";
@@ -24,11 +29,13 @@ function callerId() {
   return id;
 }
 
-export function useChat() {
+export function useChat(model: Pick<Model, "ready" | "draft">) {
   const [lines, setLines] = useState<Line[]>([]);
   const [status, setStatus] = useState<Status>("connecting");
   const [waiting, setWaiting] = useState(true);
   const socket = useRef<WebSocket | null>(null);
+  const draft = useRef(model.draft);
+  draft.current = model.draft;
 
   const connect = useCallback(() => {
     socket.current?.close();
@@ -42,15 +49,24 @@ export function useChat() {
     ws.onopen = () => ws.send(JSON.stringify({ caller: callerId() }));
     ws.onmessage = event => {
       if (socket.current !== ws) return;
-      const reply = parseReply(event.data);
+      const reply = parseFrame(event.data);
       if (!reply) return ws.close();
+      if ("ask" in reply) {
+        const { id } = reply.ask;
+        void draft.current(reply.ask).then(text => {
+          if (socket.current === ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ id, draft: text }));
+          }
+        });
+        return;
+      }
       const newCall = !answered;
       answered = true;
       ended = reply.ended;
       setLines(all => [
         ...all,
         ...(newCall && all.length ? [{ from: "note", text: "New call" } as const] : []),
-        { from: "levi", text: reply.text },
+        { from: "levi", text: reply.text, ai: reply.source === "model" },
       ]);
       setStatus(ended ? "ended" : "open");
       setWaiting(false);
@@ -73,7 +89,7 @@ export function useChat() {
   function say(text: string) {
     setLines(all => [...all, { from: "you", text }]);
     setWaiting(true);
-    socket.current?.send(JSON.stringify({ text }));
+    socket.current?.send(JSON.stringify({ text, model: model.ready }));
   }
 
   return { lines, status, waiting, say, callAgain: connect };

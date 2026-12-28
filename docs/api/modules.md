@@ -10,6 +10,7 @@ The backend is one Python package, `levi`.
 | `levi/memory.py` | Saves caller profiles in SQLite | `Memory`, `MemoryPort`, `caller_key()` |
 | `levi/config.py` | Loads and checks settings | `Settings` |
 | `levi/sim.py` | Text simulator, and the conversation loop it shares with the browser chat | `Chat`, `python -m levi.sim` |
+| `levi/notes.py` | Turns `personas/levi.yaml` into short notes for the browser model | `load_character()` |
 | `levi/chat.py` | Local service behind the browser chat page. Separate from the phone server. | `create_app()` |
 | `levi/preflight.py` | Checks local settings. `--public` exercises a trusted endpoint with a synthetic caller. `--model` makes one Gemini request. | `python -m levi.preflight` |
 | `examples/` | A Python `/state` reader and a local relay benchmark | `python -m examples.state_feed`, `python -m examples.benchmark` |
@@ -49,10 +50,28 @@ The page opens one WebSocket per call at `/talk`:
 | Step | Message |
 |---|---|
 | Page starts the call | `{"caller": "<random ID kept in the browser tab>"}` |
-| Levi speaks | `{"text": "...", "ended": false}` |
-| Caller types | `{"text": "..."}` |
+| Levi speaks | `{"text": "...", "ended": false, "source": "script"}` |
+| Caller types | `{"text": "...", "model": false}` |
+| Service asks the page for a draft | `{"ask": {"id": 1, "caller": "...", "said": "..."}}` |
+| Page answers | `{"id": 1, "draft": "..."}` |
 
 When `ended` is `true`, the service closes the socket. A message in any other shape closes it with `1008`. Pages from other addresses are refused with HTTP `403`. Saved notes stay in memory and are gone when the service stops. It never reads `.env` or calls Gemini.
+
+### The browser model
+
+`model` is `true` once the page has loaded its own model. The director still decides every turn. Only turns it marks as open-ended ask for a draft, so crisis, age, identity, memory and goodbye replies always come from the script. `source` is `model` when a draft was used.
+
+A draft is cut to two finished sentences and must pass `allowed()`. If it fails, is empty, or takes over 30 seconds, Levi says the scripted line.
+
+In `frontend/web/src/chat/`:
+
+1. `GET /character` returns the character text, the example replies and the notes, all from `personas/levi.yaml`.
+2. `brain.worker.ts` loads Qwen3 0.6B and a small embedding model with WebLLM, off the main thread.
+3. `brain.ts` turns each note's description into a vector and keeps them in memory. There are only a few dozen, so there is no database.
+4. The character and examples are prefilled at load and again after each reply, so a turn only adds the caller's words and up to two matching notes.
+5. If a question matches a note in Levi's own words and the answer shares nothing with it, he says the note.
+
+`ABOUT` in `levi/notes.py` holds the plain-word description each note is found by. Earlier turns are not passed to the model, because it starts repeating itself.
 
 ## Director
 

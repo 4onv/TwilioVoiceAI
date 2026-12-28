@@ -1,6 +1,6 @@
 # Testing and regression coverage
 
-The suite has **212 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+The suite has **237 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
 
 ```sh
 uv sync --locked
@@ -10,7 +10,7 @@ uv run pytest --collect-only -q
 uv run pytest -q
 ```
 
-Expect clean lint and formatting, then 212 collected and 212 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+Expect clean lint and formatting, then 237 collected and 237 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
 
 ## Dialogue and phrasing · 139
 
@@ -72,13 +72,13 @@ uv run pytest tests/test_gateway.py -v
 | `unopened_call_is_hidden_but_publishes_ended` | Runs **twice**: a call that never opened stays out of the snapshot but still reports `hangup` or `expired`. |
 | `relay_errors_during_signoff_keep_the_signoff_reason` | Errors during the sign-off do not change the end reason. |
 
-## Browser chat · 12
+## Browser chat · 37
 
 ```sh
-uv run pytest tests/test_chat.py -v
+uv run pytest tests/test_chat.py tests/test_notes.py -v
 ```
 
-These cover a full chat, a saved topic after calling again, a refusal, “Forget me”, an empty message, a changed greeting after a restart, pages from other addresses and malformed messages. The page has its own tests in `frontend/web/src/__tests__/Chat.test.tsx`, run by `npm test` in `frontend/`.
+These cover a full chat, a saved topic after calling again, a refusal, “Forget me”, an empty message, a changed greeting after a restart, pages from other addresses and malformed messages. With the browser model on, they check that crisis, age, identity and “Forget me” replies never reach the model, that unsafe or empty drafts fall back to the script, and that a late draft never answers a later turn. The page has its own tests in `Chat.test.tsx` and `brain.test.ts` under `frontend/web/src/__tests__/`, run by `npm test` in `frontend/`.
 
 ## Storage and provider checks · 9
 

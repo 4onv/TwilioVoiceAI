@@ -18,7 +18,7 @@ Open [The Booth](http://127.0.0.1:5173). In **Demo**, choose **Remembered Follow
 
 ## Chat with Levi in the browser
 
-The chat page is separate from The Booth and does not use `/state`. Run `npm run dev:chat` in `frontend/` and open `http://127.0.0.1:5173/chat.html`. The page is in `frontend/web/src/chat/`, and the service behind it is `levi/chat.py`. It accepts local pages only, so don't put it on a public address. See [how to try it](../getting-started/try-it.md#chat-in-the-browser) and [its messages](../api/modules.md#browser-chat).
+The chat page is separate from The Booth and does not use `/state`. Run `npm run dev:chat` in `frontend/` and open `http://127.0.0.1:5173/chat.html`. The page is in `frontend/web/src/chat/`, and the service behind it is `levi/chat.py`. **Use AI model** loads a [small model in the browser](../api/modules.md#the-browser-model). The service accepts local pages only, so don't put it on a public address. See [how to try it](../getting-started/try-it.md#chat-in-the-browser) and [its messages](../api/modules.md#browser-chat).
 
 ## Try the Python reader without credentials
 

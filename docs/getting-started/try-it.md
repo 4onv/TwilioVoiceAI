@@ -48,9 +48,18 @@ npm ci
 npm run dev:chat
 ```
 
-Open <http://127.0.0.1:5173/chat.html>. Type to Levi, and press **Call again** where the table above says `/call`. He remembers what you agreed to save while this tab stays open and the command keeps running. Everything stays on your computer, and the replies are scripted. After changing `personas/levi.yaml`, stop the command and run it again to see the new lines.
+Open <http://127.0.0.1:5173/chat.html>. Type to Levi, and press **Call again** where the table above says `/call`. He remembers what you agreed to save while this tab stays open and the command keeps running. Everything stays on your computer, and the replies are scripted unless you turn on the AI model below. After changing `personas/levi.yaml`, stop the command and run it again to see the new lines.
 
 If the page says the connection dropped, check that `npm run dev:chat` is still running, then press **Call again**.
+
+### Let an AI model answer
+
+Press **Use AI model**. Qwen3 0.6B then runs in your browser on your graphics card and answers what the script does not cover. Those replies are marked **AI model**. What you type stays on your computer.
+
+- The first time, the browser downloads about 400 MB from Hugging Face and GitHub. After that it loads from the browser's cache.
+- You need a browser with WebGPU, such as a recent Chrome or Edge. On Linux you may have to turn on `chrome://flags/#enable-unsafe-webgpu` and `chrome://flags/#enable-vulkan` (`brave://flags` in Brave).
+- It is a very small model. It does best on questions covered by `personas/levi.yaml` and can be wrong or odd on anything else.
+- Press **Use script only** to go back.
 
 ## More to try
 
