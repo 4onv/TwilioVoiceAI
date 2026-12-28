@@ -153,13 +153,14 @@ A wrong token, or an empty `STATE_TOKEN` setting, is refused with HTTP `403`.
 The first message lists the calls that have connected. Updates follow, one at a time:
 
 ```json
-{ "type": "snapshot", "calls": [{ "type": "agent.state", "id": "6fd276fb973abe22", "scene": "CHECK_IN", "state": "sent" }] }
-{ "type": "agent.state", "id": "6fd276fb973abe22", "scene": "HANG", "state": "thinking" }
-{ "type": "agent.state", "id": "6fd276fb973abe22", "scene": "END", "state": "ended", "reason": "signoff" }
+{ "type": "snapshot", "seq": 13, "calls": [{ "type": "agent.state", "id": "6fd276fb973abe22", "scene": "CHECK_IN", "state": "sent" }] }
+{ "type": "agent.state", "seq": 14, "id": "6fd276fb973abe22", "scene": "HANG", "state": "thinking" }
+{ "type": "agent.state", "seq": 15, "id": "6fd276fb973abe22", "scene": "END", "state": "ended", "reason": "signoff" }
 ```
 
 | Field | Meaning |
 |---|---|
+| `seq` | Monotonic server-wide sequence number starting at `0`. Captured synchronously on `snapshot` at observer registration and incremented by `1` on each published `agent.state` frame (omitted inside `snapshot.calls` items). |
 | `id` | A random ID for the call, unrelated to Twilio's |
 | `scene` | `OPEN`, `CHECK_IN`, `FOLLOW_UP`, `HANG`, `WIND_DOWN` or `END` |
 | `state` | See below |
@@ -177,7 +178,7 @@ The first message lists the calls that have connected. Updates follow, one at a 
 | `ended` | The call is over, so remove it. Includes `reason` (`signoff`, `hangup`, `expired` or `relay_error`). |
 
 - The feed is one-way. Sending anything closes the socket with `1008`.
-- A slow client loses its oldest updates after 32 are waiting. Reconnect for a new snapshot.
+- A slow client loses its oldest updates after 32 are waiting. Track `lastSeq` from `snapshot.seq`: if an `agent.state` arrives with `seq > lastSeq + 1`, `seq - lastSeq - 1` updates were dropped—close the socket, ignore any late frames from it, and reconnect for a fresh snapshot.
 - The feed never includes phone numbers, transcripts, tickets or Twilio IDs.
 
 ### Call state lifecycle

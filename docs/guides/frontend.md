@@ -57,7 +57,7 @@ Use each snapshot to replace the entire map. A new `agent.state` message updates
 | `resumed` | Keep the same card and wait for the next state | Replaying the greeting |
 | `ended` | Move to Recent and clear timers. Show Signed off, Hangup, Timed out or Relay error when available. | Inferring a reason when the field is missing |
 
-A relay reconnect has a 12-second window. A dashboard disconnect is separate and can affect every visible call. The gateway drops the oldest queued update when 32 are waiting. Reconnect to refresh stale state. A client that sends application messages is closed with `1008`.
+A relay reconnect has a 12-second window. A dashboard disconnect is separate and can affect every visible call. The gateway drops the oldest queued update when 32 are waiting, and includes a monotonic `seq` on `snapshot` and each `agent.state` frame so consumers can detect drops (`seq > lastSeq + 1`). When The Booth detects a gap, it logs the missed count, closes the old socket immediately (ignoring any late frames from it), and schedules a reconnect for a fresh snapshot. Because each fresh snapshot resets the reconnect backoff counter (`attempt`) to `0`, a chronically slow dashboard will reconnect at the shortest backoff delay on repeated gaps. A client that sends application messages is closed with `1008`.
 
 ## Before exposing anything to a browser
 

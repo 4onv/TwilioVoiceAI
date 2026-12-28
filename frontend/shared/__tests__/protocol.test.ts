@@ -107,6 +107,36 @@ describe("@levi/shared protocol & fixtures", () => {
     ).toThrow();
   });
 
+  it("accepts optional non-negative integer seq and rejects invalid seq", () => {
+    const snap = UpstreamMessageSchema.parse({
+      type: "snapshot",
+      seq: 0,
+      calls: [],
+    });
+    expect(snap.type === "snapshot" && snap.seq).toBe(0);
+
+    const delta = UpstreamMessageSchema.parse({
+      type: "agent.state",
+      seq: 14,
+      id: "6fd276fb973abe22",
+      scene: "HANG",
+      state: "thinking",
+    });
+    expect(delta.type === "agent.state" && delta.seq).toBe(14);
+
+    for (const badSeq of [-1, 1.5, "14"]) {
+      expect(() =>
+        UpstreamMessageSchema.parse({
+          type: "agent.state",
+          seq: badSeq,
+          id: "6fd276fb973abe22",
+          scene: "HANG",
+          state: "thinking",
+        })
+      ).toThrow();
+    }
+  });
+
   it("formats short call aliases cleanly", () => {
     expect(formatCallAlias("6fd276fb973abe22")).toBe("CALL-6FD276");
   });
