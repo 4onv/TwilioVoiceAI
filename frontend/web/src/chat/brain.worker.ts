@@ -17,7 +17,9 @@ const post = (message: FromWorker) => self.postMessage(message);
 async function load(character: Character) {
   const adapter = await navigator.gpu?.requestAdapter();
   if (!adapter || adapter.info.architecture === "swiftshader") {
-    throw new Error("This browser can't use your graphics card. Try a recent Chrome or Edge.");
+    throw new Error(navigator.userAgent.includes("Linux")
+      ? "This browser can't use your graphics card yet. Open chrome://flags/#enable-vulkan, choose Enabled, then relaunch the browser."
+      : "This browser can't use your graphics card. Try a recent Chrome or Edge.");
   }
   const chat = `Qwen3-0.6B-q4${adapter.features.has("shader-f16") ? "f16" : "f32"}_1-MLC`;
   const engine = await CreateMLCEngine([chat, EMBED], {

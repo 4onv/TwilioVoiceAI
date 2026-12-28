@@ -57,7 +57,7 @@ If the page says the connection dropped, check that `npm run dev:chat` is still 
 Press **Use AI model**. Qwen3 0.6B then runs in your browser on your graphics card and answers what the script does not cover. Those replies are marked **AI model**. What you type stays on your computer.
 
 - The first time, the browser downloads about 400 MB from Hugging Face and GitHub. After that it loads from the browser's cache.
-- You need a browser with WebGPU, such as a recent Chrome or Edge. On Linux you may have to turn on `chrome://flags/#enable-unsafe-webgpu` and `chrome://flags/#enable-vulkan` (`brave://flags` in Brave).
+- You need a browser with WebGPU, such as a recent Chrome or Edge. On Linux you may have to open `chrome://flags/#enable-vulkan` (`brave://flags/#enable-vulkan` in Brave), choose **Enabled** and relaunch the browser.
 - It is a very small model. It does best on questions covered by `personas/levi.yaml` and can be wrong or odd on anything else.
 - Press **Use script only** to go back.
 
