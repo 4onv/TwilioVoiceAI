@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Ask } from "./brain";
+import type { Ask, Draft } from "./brain";
 import type { FromWorker, ToWorker } from "./brain.worker";
 
 const CHOICE = "levi-model";
@@ -10,9 +10,10 @@ export type Model = ReturnType<typeof useModel>;
 export function useModel() {
   const [status, setStatus] = useState<ModelStatus>("off");
   const [progress, setProgress] = useState(0);
+  const [megabytes, setMegabytes] = useState<[number, number]>();
   const [problem, setProblem] = useState("");
   const worker = useRef<Worker | null>(null);
-  const waiting = useRef(new Map<number, (text: string | null) => void>());
+  const waiting = useRef(new Map<number, (draft: Draft | null) => void>());
 
   const stop = useCallback(() => {
     worker.current?.terminate();
@@ -27,6 +28,7 @@ export function useModel() {
     worker.current = mine;
     setStatus("loading");
     setProgress(0);
+    setMegabytes(undefined);
 
     const fail = (reason: string) => {
       if (worker.current !== mine) return;
@@ -38,8 +40,10 @@ export function useModel() {
     mine.onerror = () => fail("The model could not start.");
     mine.onmessage = ({ data }: MessageEvent<FromWorker>) => {
       if (worker.current !== mine) return;
-      if ("progress" in data) setProgress(data.progress);
-      else if ("failed" in data) fail(data.failed);
+      if ("progress" in data) {
+        setProgress(data.progress);
+        setMegabytes(data.megabytes);
+      } else if ("failed" in data) fail(data.failed);
       else if ("ready" in data) {
         localStorage.setItem(CHOICE, "on");
         setStatus("ready");
@@ -68,11 +72,11 @@ export function useModel() {
     return stop;
   }, [start, stop]);
 
-  const draft = useCallback((ask: Ask) => new Promise<string | null>(done => {
+  const draft = useCallback((ask: Ask) => new Promise<Draft | null>(done => {
     if (!worker.current) return done(null);
     waiting.current.set(ask.id, done);
     worker.current.postMessage({ ask } satisfies ToWorker);
   }), []);
 
-  return { status, progress, problem, ready: status === "ready", start, turnOff, draft };
+  return { status, progress, megabytes, problem, ready: status === "ready", start, turnOff, draft };
 }

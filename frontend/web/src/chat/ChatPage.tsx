@@ -56,7 +56,11 @@ export function ChatPage() {
           <p>Levi is using an AI model on this computer.</p>
           <button className="reset" onClick={model.turnOff}>Use script only</button>
         </> : model.status === "loading" ? <>
-          <p id="model-loading">Loading the AI model. The first time is about 400 MB.</p>
+          <p id="model-loading">
+            {model.megabytes
+              ? `Downloading the AI model, ${model.megabytes[0]} of ${model.megabytes[1]} MB`
+              : "Starting the AI model…"}
+          </p>
           <progress aria-labelledby="model-loading" value={model.progress || undefined} />
         </> : <>
           <p role={model.problem ? "alert" : undefined}>

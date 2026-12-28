@@ -159,20 +159,21 @@ it("answers with the model once it has loaded", async () => {
   await loadModel();
   const bar = screen.getByRole("progressbar");
   expect(bar).not.toHaveAttribute("value");
-  fromModel({ progress: 0.4 });
+  fromModel({ progress: 0.4, megabytes: [160, 401] });
+  expect(screen.getByText(/160 of 401 MB/)).toBeVisible();
   expect(bar).toHaveValue(0.4);
   fromModel({ ready: true });
   expect(screen.getByText(/using an AI model/)).toBeVisible();
 
   await userEvent.type(screen.getByRole("textbox"), "I love pizza{Enter}");
   expect(Socket.last.sent.at(-1)).toEqual({ text: "I love pizza", model: true });
-  const ask = { id: 1, caller: "I love pizza", said: "Hey?" };
+  const ask = { id: 1, caller: "I love pizza", said: "Hey?", before: "", detailed: false };
   receive({ ask });
   expect(ModelWorker.last!.posted.at(-1)).toEqual({ ask });
   expect(screen.getByText("Levi is thinking…")).toBeVisible();
-  fromModel({ id: 1, draft: "Pizza first!" });
+  fromModel({ id: 1, draft: { draft: "Pizza first!", spare: "I cook." } });
   await vi.waitFor(() =>
-    expect(Socket.last.sent.at(-1)).toEqual({ id: 1, draft: "Pizza first!" }));
+    expect(Socket.last.sent.at(-1)).toEqual({ id: 1, draft: "Pizza first!", spare: "I cook." }));
   answer("Pizza first!", false, "model");
   expect(screen.getByText("Levi · AI model")).toBeVisible();
 });
@@ -183,9 +184,9 @@ it("goes back to the script when the model fails during a reply", async () => {
   await loadModel();
   fromModel({ ready: true });
   await userEvent.type(screen.getByRole("textbox"), "I love pizza{Enter}");
-  receive({ ask: { id: 1, caller: "I love pizza", said: "" } });
+  receive({ ask: { id: 1, caller: "I love pizza", said: "", before: "", detailed: false } });
   fromModel({ failed: "The model stopped." });
-  await vi.waitFor(() => expect(Socket.last.sent.at(-1)).toEqual({ id: 1, draft: null }));
+  await vi.waitFor(() => expect(Socket.last.sent.at(-1)).toEqual({ id: 1, draft: null, spare: "" }));
   answer("Where does it start?");
   expect(screen.getByRole("alert")).toHaveTextContent("The model stopped.");
   await userEvent.type(screen.getByRole("textbox"), "Hi{Enter}");

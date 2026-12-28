@@ -26,8 +26,8 @@ ABOUT = {
     "daily_details.morning": "my morning, waking up and breakfast",
     "daily_details.afternoon": "my afternoon, lunch, chores and gigs",
     "daily_details.evening": "my evening and dinner",
-    "daily_details.night": "my late nights and bedtime",
-    "personality_details.traits": "what I'm like as a person, my strengths",
+    "daily_details.night": "my late nights, bedtime, my favorite things to do, hobbies and free time",
+    "personality_details.traits": "what I'm like as a person, my strengths, my personality",
     "personality_details.flaws": "my flaws and bad habits",
     "personality_details.humor": "my jokes and sense of humor",
     "personality_details.social": "meeting new people and giving advice",
@@ -56,6 +56,14 @@ NUMBERS = [
     "seven", "eight", "nine", "ten", "eleven", "twelve",
 ]  # fmt: skip
 
+# Lines Levi already says about himself, and what else they answer.
+LINES = {
+    "career": [],
+    "daily": ["what I'm doing now"],
+    "home": ["where I live"],
+    "personality": ["describe myself"],
+}
+
 # Entries whose story list has a different name.
 STORIES = {"jay": "friends"}
 
@@ -66,7 +74,7 @@ def load_character(path=PERSONA):
         "character": (
             f"You are Levi, talking on the phone. {kit['identity']} {kit['style']} "
             "Reply in one or two short spoken sentences. Never use lists, emoji or numbers. "
-            "Use the notes when they fit. If they don't answer, say so playfully."
+            "Use the notes when they fit. If they don't, react to what the caller said."
         ),
         "examples": kit["examples"],
         "notes": build_notes(kit),
@@ -79,11 +87,18 @@ def spell(text):
 
 
 def build_notes(kit):
-    notes = []
+    """Each note has the phrases it is found by and the text Levi draws on."""
+    name = kit["identity_details"]["name"]
+    notes = [{"about": ["my name", "who I am"], "text": f"I'm {name}, a virtual pop singer."}]
+    notes += [
+        {"about": [*about, line], "text": spell(line)}
+        for section, about in LINES.items()
+        for line in kit["stories"].get(section, [])
+    ]
     for section in SECTIONS:
         for key, text in kit.get(section, {}).items():
             about = ABOUT.get(f"{section}.{key}", f"my {key.replace('_', ' ')}")
             # Levi's own words suit a small model better than a description of him.
             said = kit["people"].get(key) or " ".join(kit["stories"].get(STORIES.get(key, key), []))
-            notes.append({"about": about, "text": spell(said or text)})
+            notes.append({"about": about.split(", "), "text": spell(said or text)})
     return notes

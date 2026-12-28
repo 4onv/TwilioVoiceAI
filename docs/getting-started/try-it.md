@@ -58,6 +58,8 @@ Press **Use AI model**. Qwen3 0.6B then runs in your browser on your graphics ca
 
 - The first time, the browser downloads about 400 MB from Hugging Face and GitHub. After that it loads from the browser's cache.
 - You need a browser with WebGPU, such as a recent Chrome or Edge. On Linux you may have to open `chrome://flags/#enable-vulkan` (`brave://flags/#enable-vulkan` in Brave), choose **Enabled** and relaunch the browser.
+- Ask for detail (“describe your day in detail”) to get a longer answer.
+- It needs about 2 GB of free memory. Open the page in one tab only.
 - It is a very small model. It does best on questions covered by `personas/levi.yaml` and can be wrong or odd on anything else.
 - Press **Use script only** to go back.
 

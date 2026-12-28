@@ -52,8 +52,8 @@ The page opens one WebSocket per call at `/talk`:
 | Page starts the call | `{"caller": "<random ID kept in the browser tab>"}` |
 | Levi speaks | `{"text": "...", "ended": false, "source": "script"}` |
 | Caller types | `{"text": "...", "model": false}` |
-| Service asks the page for a draft | `{"ask": {"id": 1, "caller": "...", "said": "..."}}` |
-| Page answers | `{"id": 1, "draft": "..."}` |
+| Service asks the page for a draft | `{"ask": {"id": 1, "caller": "...", "said": "...", "before": "...", "detailed": false}}` |
+| Page answers | `{"id": 1, "draft": "...", "spare": "..."}` |
 
 When `ended` is `true`, the service closes the socket. A message in any other shape closes it with `1008`. Pages from other addresses are refused with HTTP `403`. Saved notes stay in memory and are gone when the service stops. It never reads `.env` or calls Gemini.
 
@@ -61,17 +61,20 @@ When `ended` is `true`, the service closes the socket. A message in any other sh
 
 `model` is `true` once the page has loaded its own model. The director still decides every turn. Only turns it marks as open-ended ask for a draft, so crisis, age, identity, memory and goodbye replies always come from the script. `source` is `model` when a draft was used.
 
-A draft is cut to two finished sentences and must pass `allowed()`. If it fails, is empty, or takes over 30 seconds, Levi says the scripted line.
+A draft is cut to two finished sentences and must pass `allowed()`. If it fails or is empty, Levi says `spare`, the closest line of his own from `personas/levi.yaml`. If that fails too, or the page takes over 30 seconds, he says the scripted line.
+
+`detailed` is `true` when the caller writes 18 words or more, or asks for detail (“describe”, “explain”, “tell me everything”). The limit is then four sentences and 520 characters. Phone calls always keep the two-sentence limit.
 
 In `frontend/web/src/chat/`:
 
 1. `GET /character` returns the character text, the example replies and the notes, all from `personas/levi.yaml`.
 2. `brain.worker.ts` loads Qwen3 0.6B and a small embedding model with WebLLM, off the main thread.
-3. `brain.ts` turns each note's description into a vector and keeps them in memory. There are only a few dozen, so there is no database.
-4. The character and examples are prefilled at load and again after each reply, so a turn only adds the caller's words and up to two matching notes.
-5. If a question matches a note in Levi's own words and the answer starts with “No” or shares nothing with it, he says the note.
+3. `download.ts` fetches the model files and counts the bytes for the progress bar. A dropped file is tried again, and finished files are kept.
+4. `brain.ts` turns each phrase that describes a note into a vector and keeps them in memory. There are only a few dozen notes, so there is no database. Casual typing (“whats ur fav”) is written out before the lookup.
+5. The character and examples are prefilled at load. The chat carries on for up to three turns and then starts again from the character, because a model this small begins to repeat itself. A short follow-up still gets the last exchange.
+6. If a question matches a note in Levi's own words and the answer shares nothing with it, or the answer is a flat “No”, he says the note.
 
-`ABOUT` in `levi/notes.py` holds the plain-word description each note is found by. Earlier turns are not passed to the model, because it starts repeating itself.
+`ABOUT` in `levi/notes.py` holds the phrases each note is found by, separated by commas.
 
 ## Director
 

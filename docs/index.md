@@ -27,7 +27,7 @@ features:
     linkText: Backend guide
   - icon: ✔
     title: Test and measure
-    details: What the 252 tests prove, what only a live call can show, and the local timing results.
+    details: What the 256 tests prove, what only a live call can show, and the local timing results.
     link: /guides/testing
     linkText: Testing guide
   - icon: ⇄

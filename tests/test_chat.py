@@ -106,6 +106,7 @@ def test_page_model_answers_open_ended_turns(client):
         assert ws.receive_json()["source"] == "script"
         asked = ask(ws, "I love pizza")
         assert asked["caller"] == "I love pizza" and "coming up" in asked["said"]
+        assert asked["before"] == "" and asked["detailed"] is False
         ws.send_json(
             {"id": asked["id"], "draft": "<think>\n</think>\n\nPizza first, songs later! 😊"}
         )
@@ -191,3 +192,47 @@ def test_a_late_draft_never_answers_a_later_turn(client, monkeypatch):
 )
 def test_tidy(draft, caller, expected):
     assert chat.tidy(draft, caller) == expected
+
+
+def test_a_rejected_draft_gives_way_to_levis_own_line(client):
+    with client.websocket_connect("/talk", headers=PAGE) as ws:
+        open_call(ws)
+        spare = "Dad and I catch movies together."
+        for draft in ("I'm a real person.", None):
+            asked = ask(ws, "whats your fav thing to do")
+            ws.send_json({"id": asked["id"], "draft": draft, "spare": spare})
+            reply = ws.receive_json()
+            if draft:
+                assert reply["text"] == spare and reply["source"] == "model"
+            else:
+                assert reply["text"] != spare  # He never says the same line twice in a row.
+
+
+def test_the_last_exchange_goes_with_the_next_turn(client):
+    with client.websocket_connect("/talk", headers=PAGE) as ws:
+        open_call(ws)
+        asked = ask(ws, "I love pizza")
+        ws.send_json({"id": asked["id"], "draft": "Pizza first!"})
+        ws.receive_json()
+        asked = ask(ws, "thats it?")
+        assert (asked["before"], asked["said"]) == ("I love pizza", "Pizza first!")
+
+
+def test_a_detailed_question_gets_a_longer_answer(client):
+    long = "I wake up late. Then I walk Blue. Later I play a gig. At night I write. And I sleep."
+    with client.websocket_connect("/talk", headers=PAGE) as ws:
+        open_call(ws)
+        for text, detailed, sentences in (
+            ("Describe a studio day in detail", True, 4),
+            ("Nice weather", False, 2),
+        ):
+            asked = ask(ws, text)
+            assert asked["detailed"] is detailed
+            ws.send_json({"id": asked["id"], "draft": long})
+            reply = ws.receive_json()
+            assert reply["source"] == "model" and reply["text"].count(".") == sentences
+
+
+def test_room():
+    assert chat.room("whats your name lol") is chat.BRIEF
+    assert chat.room("word " * 18) is chat.ROOMY

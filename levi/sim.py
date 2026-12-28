@@ -17,6 +17,7 @@ class Chat:
     def __init__(self, director, key, model=None, timeout=2.5):
         self.director, self.key, self.model = director, key, model
         self.timeout = timeout
+        self.room = {}
 
     def dial(self):
         self.session = Session(self.key)
@@ -29,7 +30,7 @@ class Chat:
         plan = self.director.on_caller_turn(s, text)
         if plan.improvise:
             s.remember("user", text)
-        out = await phrase(self.director.kit, s, plan, self.model, self.timeout)
+        out = await phrase(self.director.kit, s, plan, self.model, self.timeout, **self.room)
         s.remember("model", out.text)
         return out
 

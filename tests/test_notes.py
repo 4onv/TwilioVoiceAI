@@ -7,7 +7,8 @@ def test_every_section_entry_becomes_a_note():
     kit = yaml.safe_load(notes.PERSONA.read_text(encoding="utf8"))
     loaded = notes.load_character()
     keys = {f"{section}.{key}" for section in notes.SECTIONS for key in kit[section]}
-    assert len(loaded["notes"]) == len(keys)
+    lines = [line for section in notes.LINES for line in kit["stories"][section]]
+    assert len(loaded["notes"]) == len(keys) + len(lines) + 1
     assert set(notes.ABOUT) == keys
     assert all(note["about"] and note["text"] for note in loaded["notes"])
     assert loaded["examples"] == kit["examples"]
@@ -25,8 +26,8 @@ def test_a_changed_or_new_entry_is_picked_up(tmp_path):
     kit["career_details"] = {"first_gig": "The laundromat on Loop Street."}
     path = tmp_path / "levi.yaml"
     path.write_text(yaml.safe_dump(kit), encoding="utf8")
-    first = notes.load_character(path)["notes"][0]
-    assert first == {"about": "my first gig", "text": "The laundromat on Loop Street."}
+    new = {"about": ["my first gig"], "text": "The laundromat on Loop Street."}
+    assert new in notes.load_character(path)["notes"]
 
 
 def test_spell():

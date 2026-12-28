@@ -4,7 +4,10 @@ import type { Model } from "./useModel";
 
 const FrameSchema = z.union([
   z.object({ text: z.string(), ended: z.boolean(), source: z.string() }),
-  z.object({ ask: z.object({ id: z.number(), caller: z.string(), said: z.string() }) }),
+  z.object({ ask: z.object({
+    id: z.number(), caller: z.string(), said: z.string(), before: z.string(),
+    detailed: z.boolean(),
+  }) }),
 ]);
 
 function parseFrame(data: string) {
@@ -53,9 +56,11 @@ export function useChat(model: Pick<Model, "ready" | "draft">) {
       if (!reply) return ws.close();
       if ("ask" in reply) {
         const { id } = reply.ask;
-        void draft.current(reply.ask).then(text => {
+        void draft.current(reply.ask).then(answer => {
           if (socket.current === ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ id, draft: text }));
+            ws.send(JSON.stringify({
+              id, draft: answer?.draft ?? null, spare: answer?.spare ?? "",
+            }));
           }
         });
         return;
