@@ -267,6 +267,11 @@ describe("BFF HTTP & SSE server", () => {
       headers: { Origin: "http://127.0.0.1:5173" },
     });
     expect(startRes.status).toBe(200);
+    await waitFor(() =>
+      tabs.every((tab, index) =>
+        tab.events.slice(before[index]).some((frame) => frame.type === "snapshot")
+      )
+    );
     const resetRes = await httpRequest({
       port,
       method: "POST",

@@ -257,6 +257,7 @@ class Director:
             return self.finish(s)
         if s.scene != "WIND_DOWN" and now - s.started >= soft:
             s.drop_question()
+            s.show.step = ""
             s.scene = "WIND_DOWN"
             left = "one more minute" if hard - soft == 60 else "a little time"
             return Reply(f"I've got {left} in the Booth. What's still on your mind?")
@@ -415,7 +416,8 @@ class Director:
         ):
             return Reply("I'm Levi, a virtual pop artist. Code and late nights, basically.")
         if re.fullmatch(
-            r"(?:please )?(?:forget|delete|clear) (?:just )?(?:the |my )?show(?: ending)?[.! ]*", t
+            r"(?:please )?(?:forget(?: about)?|delete|clear) (?:just )?(?:the |my )?show(?: ending)?[.! ]*",
+            t,
         ):
             if not s.persistent:
                 return Reply("I can't change saved notes on this call.")
@@ -460,12 +462,8 @@ class Director:
             line, offer = turn
             if offer and s.persistent:
                 s.pending = "show"
-                action = (
-                    "replace the previous ending with this one"
-                    if s.show.saved
-                    else "save this ending"
-                )
-                return Reply(f"{line} Can I {action} for your next call from this number?")
+                action = "replace your saved ending" if s.show.saved else "save this ending"
+                return Reply(f"{line} Can I {action} for next time on this number?")
             if offer:
                 return Reply(f"{line} I can't save on this call. Say start over to play again.")
             return Reply(line)
@@ -473,6 +471,8 @@ class Director:
             if s.scene == "CHECK_IN":
                 self.open_up(s)
             return response
+        # A cast question can pause a choice. Other conversation ends it on this turn.
+        s.show.step = ""
         if s.scene == "FOLLOW_UP":
             # A delayed answer to a canceled question says nothing about the event.
             if SAVE_YES.fullmatch(t) or re.fullmatch(r"(?:no|nah|nope|no thanks)[.! ]*", t):

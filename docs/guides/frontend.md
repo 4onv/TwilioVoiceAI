@@ -18,6 +18,10 @@ Open [The Booth](http://127.0.0.1:5173). In **Demo**, choose **Remembered Follow
 
 **Live** mode subscribes to the Python gateway through a local Node service. Follow the dashboard setup in `frontend/README.md` in the repository to configure the private token. Live refers to the event feed. A synthetic call can also drive that feed.
 
+## Chat with Levi in the browser
+
+The chat page is separate from The Booth and does not use `/state`. Run `npm run dev:chat` in `frontend/` and open `http://127.0.0.1:5173/chat.html`. The page is in `frontend/web/src/chat/`, and the service behind it is `levi/chat.py`. **Use AI model** loads a [small model in the browser](../api/modules.md#the-browser-model). The service accepts local pages only, so don't put it on a public address. See [how to try it](../getting-started/try-it.md#chat-in-the-browser) and [its messages](../api/modules.md#browser-chat).
+
 ## Try the Python reader without credentials
 
 ```sh
@@ -55,7 +59,7 @@ Use each snapshot to replace the entire map. A new `agent.state` message updates
 | `resumed` | Keep the same card and wait for the next state | Replaying the greeting |
 | `ended` | Move to Recent and clear timers. Show Signed off, Hangup, Timed out or Relay error when available. | Inferring a reason when the field is missing |
 
-A relay reconnect has a 12-second window. A dashboard disconnect is separate and can affect every visible call. The gateway drops the oldest queued update when 32 are waiting. Reconnect to refresh stale state. A client that sends application messages is closed with `1008`.
+A relay reconnect has a 12-second window. A dashboard disconnect is separate and can affect every visible call. The gateway drops the oldest queued update when 32 are waiting, and includes a monotonic `seq` on `snapshot` and each `agent.state` frame so consumers can detect drops (`seq > lastSeq + 1`). When The Booth detects a gap, it logs the missed count, closes the old socket immediately (ignoring any late frames from it), and schedules a reconnect for a fresh snapshot. Because each fresh snapshot resets the reconnect backoff counter (`attempt`) to `0`, a chronically slow dashboard will reconnect at the shortest backoff delay on repeated gaps. A client that sends application messages is closed with `1008`.
 
 ## Before exposing anything to a browser
 

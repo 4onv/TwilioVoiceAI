@@ -55,6 +55,7 @@ def create_app(config=None, provider=None):
     validator = RequestValidator(cfg.twilio_auth_token.get_secret_value())
     calls: dict[str, Call] = {}
     observers = set()
+    seq = 0
     counts = Counter()
     today = date.today()
 
@@ -76,23 +77,28 @@ def create_app(config=None, provider=None):
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
-    def event(call, reason=None):
+    def event(call, reason=None, sequence=None):
         payload = {
             "type": "agent.state",
             "id": call.session.id,
             "scene": call.session.scene,
             "state": call.state,
         }
+        if sequence is not None:
+            payload["seq"] = sequence
         if reason is not None:
             payload["reason"] = reason
         return payload
 
     def publish(call, status, reason=None):
+        nonlocal seq
         call.state = status
+        seq += 1
+        frame = event(call, reason, seq)
         for queue in observers:
             if queue.full():
                 queue.get_nowait()
-            queue.put_nowait(event(call, reason))
+            queue.put_nowait(frame)
 
     def discard(sid, reason):
         if call := calls.pop(sid, None):
@@ -181,12 +187,15 @@ def create_app(config=None, provider=None):
             return await ws.close(code=1008)
         await ws.accept()
         queue = asyncio.Queue(32)
+        snapshot = {
+            "type": "snapshot",
+            "seq": seq,
+            "calls": [event(c) for c in calls.values() if c.opened],
+        }
         observers.add(queue)
 
         async def stream():
-            await ws.send_json(
-                {"type": "snapshot", "calls": [event(c) for c in calls.values() if c.opened]}
-            )
+            await ws.send_json(snapshot)
             while True:
                 await ws.send_json(await queue.get())
 

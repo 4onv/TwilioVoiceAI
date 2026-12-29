@@ -64,6 +64,9 @@ show_exit:
   - ["My interview is tomorrow", "save"]
   - ["Start the show", "mic just died"]
   - ["Yes", "missed"]
+  - ["Both", "on your mind"]
+  - ["Okay, start the show", "mic just died"]
+  - ["I'm nervous", "looping"]
   - ["/call", "virtual"]
 backstory:
   - ["What are you working on?", "Static and Streetlights"]

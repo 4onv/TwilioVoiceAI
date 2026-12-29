@@ -129,3 +129,75 @@ def test_safety_overrides_stage_choice(director):
     director.start(s)
     assert "adults" in play(director, s, "open mic", "outside", "I'm 16, give it to Jay")
     assert s.scene == "END" and not s.pending
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I feel really sad",
+        "I'm nervous",
+        "My boss yelled at me today",
+        "I told my friend a story yesterday",
+        "What if I fail?",
+        "I don't feel good",
+    ],
+)
+def test_changed_subject_reaches_normal_dialogue_immediately(director, text):
+    active = Session("active")
+    normal = Session("normal")
+    for session in (active, normal):
+        director.start(session)
+        play(director, session, "Start the show", "Inside")
+    normal.show.step = ""
+    expected = director.on_caller_turn(normal, text)
+    actual = director.on_caller_turn(active, text)
+    assert (actual.text, actual.improvise) == (expected.text, expected.improvise)
+    assert not active.show.step and not active.show.ending and not active.pending
+
+
+def test_one_clarification_per_decision(director):
+    s = Session("caller")
+    director.start(s)
+    assert "missed" in play(director, s, "start the show", "both")
+    assert "missed" in play(director, s, "outside", "not Jay")
+    assert "on your mind" in play(director, s, "neither")
+    assert not s.show.step and not s.pending
+
+
+def test_wind_down_drops_choice(director):
+    s = Session("caller")
+    director.start(s)
+    play(director, s, "start the show", "outside")
+    director.on_tick(s, s.started + 241)
+    assert not s.show.step
+    director.on_caller_turn(s, "Jay")
+    director.on_caller_turn(s, "Yes")
+    assert not director.memory.get_show(s.key)
+
+
+def test_forget_about_the_show_keeps_profile(director):
+    s = Session("caller")
+    director.memory.upsert_profile(s.key, "Ren", "exam")
+    director.memory.save_show(s.key, "jay")
+    director.start(s)
+    assert "cleared the show" in play(director, s, "Forget about the show.")
+    assert not director.memory.get_show(s.key)
+    assert director.memory.get_profile(s.key) == ("Ren", "exam")
+
+
+@pytest.mark.parametrize(
+    "request_text", ["Okay, start the show", "Start the show, Levi", "I want to start the show"]
+)
+def test_conversational_start_and_exit(director, request_text):
+    s = Session("caller")
+    director.start(s)
+    assert "inside or" in play(director, s, request_text)
+    assert "on your mind" in play(director, s, "skip it")
+    assert not s.show.step
+
+
+def test_passive_mentions_do_not_start_show(director):
+    s = Session("caller")
+    director.start(s)
+    director.on_caller_turn(s, "I want to start the show tomorrow")
+    assert not s.show.step

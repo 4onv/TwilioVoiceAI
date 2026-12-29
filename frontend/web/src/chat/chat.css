@@ -1,0 +1,32 @@
+.call-status { margin-left: auto; font-size: 13px; color: var(--muted); }
+.reset.call-again { width: auto; padding: 0 14px; margin-left: 12px; }
+.chat { max-width: 760px; }
+.model-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+.model-bar .reset { width: auto; padding: 0 14px; flex-shrink: 0; }
+.model-bar progress { width: 140px; accent-color: var(--gold); }
+.chat-panel { display: flex; flex-direction: column; height: calc(100dvh - 256px); min-height: 340px; overflow: hidden; }
+.chat-log { flex: 1; overflow-y: auto; padding: 22px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; }
+.chat-log:focus-visible { outline-offset: -3px; }
+.bubble { max-width: 82%; padding: 10px 14px; border-radius: 14px; overflow-wrap: anywhere; }
+.bubble .micro { display: block; margin-bottom: 3px; }
+.bubble[data-from=levi] { align-self: flex-start; background: #26272b; border-bottom-left-radius: 4px; }
+.bubble[data-from=levi] .micro { color: var(--gold); }
+.bubble[data-from=you] { align-self: flex-end; background: #362b1e; border-bottom-right-radius: 4px; }
+.bubble[data-from=you] .micro { color: #d9b78d; }
+.chat-note { display: flex; align-items: center; gap: 12px; margin: 10px 0; color: var(--muted); }
+.chat-note::before, .chat-note::after { content: ""; flex: 1; height: 1px; background: var(--edge); }
+.chat-wait { color: var(--muted); font-size: 13px; }
+.chat-notice { padding: 11px 22px; font-size: 14px; color: #ffd293; background: #2d231b; border-top: 1px solid #594027; }
+.chat-form { display: flex; gap: 10px; padding: 14px; border-top: 1px solid var(--edge); }
+.chat-form input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid #414248; border-radius: 8px; background: #121315; }
+.chat-form input::placeholder { color: var(--muted); }
+.chat-form .primary { padding: 0 18px; }
+.chat-tip { margin-top: 12px; text-align: center; font-size: 13px; color: var(--muted); }
+@media (max-width: 780px) {
+  .call-status { font-size: 12px; }
+  .reset.call-again { margin-left: 0; padding: 0 10px; font-size: 13px; }
+  .chat-header img { display: none; }
+  .chat-panel { height: calc(100dvh - 246px); }
+  .chat-log { padding: 14px; }
+  .bubble { max-width: 90%; }
+}

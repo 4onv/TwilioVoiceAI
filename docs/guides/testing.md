@@ -1,6 +1,6 @@
 # Testing and regression coverage
 
-The suite has **211 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+The suite has **289 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
 
 ```sh
 uv sync --locked
@@ -10,7 +10,7 @@ uv run pytest --collect-only -q
 uv run pytest -q
 ```
 
-Expect clean lint and formatting, then 211 collected and 211 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+Expect clean lint and formatting, then 289 collected and 289 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
 
 ## Dialogue and phrasing · 144
 
@@ -46,11 +46,11 @@ The dialogue tests also check opener length, stale invites and individual phrase
 | `new_topic_does_not_restart_the_wind_down` | One time warning, and the save question survives it. |
 | `output_filter` | Model text cannot claim to be human or to have saved something. |
 
-## Open mic · 14
+## Open mic · 27
 
-Run `uv run pytest tests/test_show.py -q`. Each ending must survive a database restart only for the caller who approved it. The tests also exercise interrupted consent, anonymous play, a failed write and a failed deletion that must roll back both records.
+Run `uv run pytest tests/test_show.py -q`. Each ending must survive a database restart only for the caller who approved it. An unrelated answer must reach normal dialogue on the same turn. Try two ambiguous picks in a row or wait for the four-minute warning. Both end the choice. The tests also exercise interrupted consent, anonymous play, a failed write and a failed deletion that must roll back both records.
 
-## Gateway · 24
+## Gateway · 48
 
 The signed socket test `test_show_consent_on_relay` interrupts a save question, retries after playback, calls back and clears the ending.
 
@@ -74,6 +74,23 @@ uv run pytest tests/test_gateway.py -v
 | `signoff_waits_for_playback` | Runs **three** times: playback finishes, never stops or never starts. |
 | `kill_switch_refuses_calls_and_sockets` | A busy signal and no socket while voice is off. |
 | `ended_reason_signoff`, `ended_reason_hangup`, `ended_reason_expired`, `ended_reason_relay_error` | Publish the matching reason only on an ended event. |
+| `idle_resumed_call_moves_on` | Runs **four** times: after a reconnect, keypad zero, a relay error or silence leads to `thinking`, and an interrupt to `listening`. |
+| `wind_down_can_start_while_levi_is_speaking`, `playback_start_during_a_slow_reply` | Publish the documented state order when a timer or playback event arrives mid-reply. |
+| `unopened_call_is_hidden_but_publishes_ended` | Runs **twice**: a call that never opened stays out of the snapshot but still reports `hangup` or `expired`. |
+| `relay_errors_during_signoff_keep_the_signoff_reason` | Errors during the sign-off do not change the end reason. |
+| `state_seq_monotonic_and_snapshot_baseline`, `state_seq_detects_missed_updates_on_overflow` | Verify `/state` sequence numbers increment monotonically from each snapshot baseline and expose gaps when a slow observer overflows the 32-item queue. |
+| `state_update_during_the_snapshot_arrives_once` | An update published while the snapshot is being sent is delivered after it, not in both. |
+| `playback_and_interrupt_state_transitions`, `disconnect_and_resumed_drop_state_transitions`, `signoff_reconnect_state_transition`, `signoff_state_transitions`, `active_call_hangup_state_transition`, `async_agent_speaking_from_listening_and_resumed`, `thinking_reentry_cancels_inflight_reply` | Verify the remaining `Call.state` transitions on `/state`: playback and barge-in, disconnects from `speaking`/`listening`/`resumed`, idle-prompt and sign-off reconnects, all three sign-off endings, active-call hangup, out-of-order `agentSpeaking` from `listening`/`resumed`, and `thinking` re-entry cancellation. |
+| `slow_reply_is_dropped_after_a_new_turn_or_interrupt` | Runs **twice**: a reply still being prepared is never sent after a new caller turn or an interruption. |
+| `hangup_during_a_slow_reply_publishes_nothing_after_ended` | `ended` is the last event for a call, even if a reply was in progress. |
+
+## Browser chat · 41
+
+```sh
+uv run pytest tests/test_chat.py tests/test_notes.py -v
+```
+
+These cover a full chat, a saved topic after calling again, a refusal, “Forget me”, an empty message, a changed greeting after a restart, pages from other addresses and malformed messages. With the browser model on, they check that crisis, age, identity and “Forget me” replies never reach the model, that unsafe or empty drafts give way to Levi's own line or the script, that detailed questions get longer answers, and that a late draft never answers a later turn. The page has its own tests in `Chat.test.tsx`, `brain.test.ts` and `download.test.ts` under `frontend/web/src/__tests__/`, run by `npm test` in `frontend/`.
 
 ## Storage and provider checks · 9
 

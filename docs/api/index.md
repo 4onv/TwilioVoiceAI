@@ -101,6 +101,7 @@ Next, confirm the shared line, account and spending limit privately. See [M0 evi
 | Call length | Wind-down at 240 s, sign-off at 300 s | 360 s and 480 s ([cost guard](../components/cost-guard.md)) |
 | Closed or over limit | Busy signal (`<Reject>`) | In-character "studio's closed" message |
 | Reconnect | 12-second window, memory only | 60 seconds, then rebuilt from stored data |
+| Browser chat | [Type to Levi](../getting-started/try-it.md#chat-in-the-browser) on your own computer, with scripted replies or a small model in the browser | Not part of the phone design |
 | Music, event log, browser call page, usage triggers | Not built | See [Components](../components/index.md) |
 
 ## In this section
