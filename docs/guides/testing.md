@@ -1,6 +1,6 @@
 # Testing and regression coverage
 
-The suite has **289 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+The suite has **326 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
 
 ```sh
 uv sync --locked
@@ -10,7 +10,7 @@ uv run pytest --collect-only -q
 uv run pytest -q
 ```
 
-Expect clean lint and formatting, then 289 collected and 289 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+Expect clean lint and formatting, then 326 collected and 326 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
 
 ## Dialogue and phrasing · 144
 
@@ -46,9 +46,9 @@ The dialogue tests also check opener length, stale invites and individual phrase
 | `new_topic_does_not_restart_the_wind_down` | One time warning, and the save question survives it. |
 | `output_filter` | Model text cannot claim to be human or to have saved something. |
 
-## Open mic · 27
+## Open mic · 64
 
-Run `uv run pytest tests/test_show.py -q`. Each ending must survive a database restart only for the caller who approved it. An unrelated answer must reach normal dialogue on the same turn. Try two ambiguous picks in a row or wait for the four-minute warning. Both end the choice. The tests also exercise interrupted consent, anonymous play, a failed write and a failed deletion that must roll back both records.
+Run `uv run pytest tests/test_show.py -q`. Each ending must survive a database restart only for the caller who approved it. An unrelated answer must reach normal dialogue on the same turn. Try two ambiguous picks in a row or wait for the four-minute warning. Both end the choice. Spoken answers such as “um, hand it to Sara” count as picks, while “I feel like a failure” does not. Only a clear yes saves an ending. The tests also exercise interrupted consent, anonymous play, a failed write and a failed deletion that must roll back both records.
 
 ## Gateway · 48
 

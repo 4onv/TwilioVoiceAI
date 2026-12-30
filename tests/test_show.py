@@ -4,7 +4,7 @@ import pytest
 
 from levi.director import Director, Session, load_kit
 from levi.memory import Memory
-from levi.show import choose
+from levi.show import choose, unclear_choice
 
 
 @pytest.fixture
@@ -201,3 +201,117 @@ def test_passive_mentions_do_not_start_show(director):
     director.start(s)
     director.on_caller_turn(s, "I want to start the show tomorrow")
     assert not s.show.step
+
+
+@pytest.mark.parametrize(
+    ("step", "answer", "pick"),
+    [
+        ("opening", "um inside", "inside"),
+        ("opening", "keep them in", "inside"),
+        ("opening", "i think outside", "outside"),
+        ("opening", "outside for sure", "outside"),
+        ("inside", "definitely blue", "blue"),
+        ("inside", "bring out blue", "blue"),
+        ("inside", "i want to hear the flop", "flop"),
+        ("outside", "hand it to sara", "sara"),
+        ("outside", "your sister sara", "sara"),
+        ("outside", "jay should do it", "jay"),
+    ],
+)
+def test_spoken_answers_count_as_picks(step, answer, pick):
+    assert choose(step, answer) == pick
+
+
+@pytest.mark.parametrize(
+    ("step", "words"),
+    [
+        ("opening", "i want out"),
+        ("opening", "should i go outside"),
+        ("opening", "i'm stuck inside"),
+        ("inside", "my dog is sick"),
+        ("inside", "i feel like a failure"),
+        ("inside", "maybe i'm just a flop"),
+        ("outside", "i miss sara"),
+        ("outside", "i need a friend"),
+        ("outside", "should i call jay"),
+    ],
+)
+def test_ordinary_talk_is_never_a_pick(step, words):
+    assert not choose(step, words) and not unclear_choice(step, words)
+
+
+@pytest.mark.parametrize(
+    ("step", "words"),
+    [
+        ("opening", "i don't want to go outside"),
+        ("inside", "the flop not blue"),
+        ("outside", "sara and jay"),
+    ],
+)
+def test_refused_or_double_answers_are_asked_again(step, words):
+    assert not choose(step, words) and unclear_choice(step, words)
+
+
+@pytest.mark.parametrize("answer", ["Start", "Yeah, start the show", "Can you start the show?"])
+def test_answer_to_the_greeting_starts_the_show_and_is_not_a_name(director, answer):
+    s = Session("caller")
+    assert "Say start the show" in director.start(s).text
+    assert "inside or" in play(director, s, answer)
+    assert not s.name
+
+
+def test_what_repeats_an_open_choice(director):
+    s = Session("caller")
+    director.start(s)
+    play(director, s, "start the show", "outside")
+    assert "Sara or Jay" in play(director, s, "What?")
+    assert "badge" in play(director, s, "Jay")
+
+
+@pytest.mark.parametrize("answer", ["No", "Yes"])
+def test_bare_answer_to_a_follow_up_is_asked_again_only_once(director, answer):
+    s = Session("caller")
+    director.memory.upsert_profile(s.key, "Ren", "exam")
+    director.start(s)
+    assert "How did your exam go" in play(director, s, answer)
+    assert "later" in play(director, s, answer)
+    assert s.scene == "HANG"
+    assert director.memory.get_profile(s.key) == ("Ren", "exam")
+
+
+@pytest.mark.parametrize("question", ["What news?", "What's the show news?", "Tell me the news"])
+def test_offered_show_news_can_be_asked_for(director, question):
+    s = Session("caller")
+    director.memory.upsert_profile(s.key, "Ren", "exam")
+    director.memory.save_show(s.key, "jay")
+    assert "show news" in director.start(s).text
+    assert play(director, s, question) == director.kit.show.endings["jay"].after
+    assert director.memory.get_profile(s.key) == ("Ren", "exam")
+
+
+@pytest.mark.parametrize(
+    ("answer", "saved"),
+    [
+        ("Yes, save this ending", "jay"),
+        ("Yes you can", "jay"),
+        ("Nope", ""),
+        ("Not now", ""),
+        ("Okay", ""),
+    ],
+)
+def test_only_a_clear_yes_saves(director, answer, saved):
+    s = Session("caller")
+    director.start(s)
+    play(director, s, "start the show", "outside", "Jay")
+    director.on_caller_turn(s, answer)
+    assert director.memory.get_show(s.key) == saved
+
+
+def test_do_not_forget_the_show_keeps_everything(director):
+    s = Session("caller")
+    director.memory.upsert_profile(s.key, "Ren", "exam")
+    director.memory.save_show(s.key, "jay")
+    director.start(s)
+    assert "only clear" in play(director, s, "Don't forget the show")
+    assert director.memory.get_show(s.key) == "jay"
+    assert director.memory.get_profile(s.key) == ("Ren", "exam")

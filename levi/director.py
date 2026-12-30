@@ -105,11 +105,13 @@ FORGET = re.compile(
 )
 KEEP = re.compile(
     r"(?:(?<!why )\b(?:don't|do not)|\b(?:never|won't|can't|cannot|couldn't|wouldn't|shouldn't"
-    r"|didn't|did))\b[^.!?,;]{0,20}\b(?:forget (?:me|everything)|delete my (?:data|memory))\b"
+    r"|didn't|did))\b[^.!?,;]{0,20}\b(?:forget (?:me|everything|(?:about )?(?:the|my) show)|delete my (?:data|memory))\b"
 )
 
 SAVE_YES = re.compile(
-    r"(?:yes|yeah|yep|sure|please do|go ahead)(?:[, ]+(?:please|save it|go ahead|please do|that's fine))?[.! ]*"
+    r"(?:yes|yeah|yep|sure|please do|go ahead)"
+    r"(?:[, ]+(?:please|save (?:it|this|that|this ending|the ending)|go ahead|please do|you can"
+    r"|that's fine))?[.! ]*"
 )
 
 # "Goodbye" inside a title or a story is not a farewell.
@@ -181,6 +183,7 @@ class Session:
     topic: str = ""
     concern_turns: int = 0
     topic_used: bool = False
+    reasked: bool = False
     pending: Literal["", "profile", "show"] = ""
     show: Show = field(default_factory=Show)
     story: tuple[str, ...] = ()
@@ -446,7 +449,7 @@ class Director:
             return Reply(
                 f"I'll ask about your {s.topic} next time. What's the part you're looking forward to?"
             )
-        if confirmed and re.match(r"(no|nah|don't|skip)\b", t):
+        if confirmed and re.match(r"(no|nope|nah|not now|not today|don't|skip)\b", t):
             if confirmed == "show":
                 return Reply("I won't save this ending. Say start over to try another one.")
             return Reply("Okay, we'll keep that between us for this call.")
@@ -476,6 +479,10 @@ class Director:
         if s.scene == "FOLLOW_UP":
             # A delayed answer to a canceled question says nothing about the event.
             if SAVE_YES.fullmatch(t) or re.fullmatch(r"(?:no|nah|nope|no thanks)[.! ]*", t):
+                if s.reasked:
+                    s.scene = "HANG"
+                    return Reply("We'll leave that one for later. What else is going on?")
+                s.reasked = True
                 return Reply(f"Let's pick up where we left off. How did your {s.topic} go?")
             if re.fullmatch(
                 r"(?:hi|hey|hello|come again|what|sorry|say that again|can you repeat that)(?: levi)?[.!? ]*",

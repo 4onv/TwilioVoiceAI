@@ -25,6 +25,26 @@ OPTIONS = {
 }
 
 
+# Words that name an option, and words people put around an answer. An answer made of
+# anything else, such as "I told my friend a story yesterday", is ordinary talk.
+NAMES = {
+    "opening": {
+        "inside": {"inside", "indoors", "room", "stay", "in"},
+        "outside": {"outside", "outdoors", "street"},
+    },
+    "inside": {"flop": {"flop", "failure", "story"}, "blue": {"blue", "dog", "husky"}},
+    "outside": {"sara": {"sara", "sarah", "sister"}, "jay": {"jay", "j", "friend"}},
+}
+AROUND = {
+    "um", "uh", "er", "hmm", "oh", "well", "okay", "ok", "yeah", "yes", "so", "i", "i'd",
+    "i'll", "think", "guess", "say", "choose", "pick", "want", "would", "to", "go", "with",
+    "let", "let's", "definitely", "maybe", "probably", "for", "sure", "obviously", "please",
+    "levi", "just", "the", "your", "it", "them", "should", "do", "give", "hand", "pass", "tell",
+    "about", "introduce", "bring", "keep", "take", "move", "show", "camera", "hear", "first",
+}  # fmt: skip
+REFUSE = {"not", "no", "don't", "never", "neither"}
+
+
 class ShowKit(BaseModel):
     opening: Line
     inside: Line
@@ -57,7 +77,21 @@ def choose(step, words):
         return next(iter(choices))
     if answer in ("second", "second one", "option two", "two"):
         return list(choices)[1]
-    return ""
+    named = named_options(step, words)
+    return named.pop() if len(named) == 1 and not REFUSE & set(words.split()) else ""
+
+
+def named_options(step, words):
+    """The options in an answer that says nothing else. Questions are not answers."""
+    words = words.split()
+    if words[:2] in (["should", "i"], ["do", "i"], ["would", "it"]):
+        return set()
+    # "Out" is part of "bring out Blue", not only a place.
+    known = AROUND | REFUSE | {"or", "and", "both", "out"}
+    names = NAMES[step]
+    if any(w not in known and not any(w in n for n in names.values()) for w in words):
+        return set()
+    return {option for option, n in names.items() if n & set(words)}
 
 
 def unclear_choice(step, words):
@@ -74,6 +108,8 @@ def unclear_choice(step, words):
         "not sure",
     }:
         return True
+    if named_options(step, words):
+        return True
     options = "|".join(OPTIONS[step].values())
     return (
         re.fullmatch(rf"(?:not |no )?(?:{options})(?: (?:or|and) (?:{options}))?", words)
@@ -82,11 +118,23 @@ def unclear_choice(step, words):
 
 
 START = re.compile(
-    r"(?:okay )?(?:(?:please|let's|can we|let us|i want to) )?(?:(?:start|play|do|restart) (?:the |a )?)?"
-    r"(?:open mic(?: night)?|show|backstage|backstage story)(?: please)?(?: levi)?"
+    r"(?:(?:okay|ok|yes|yeah|sure|um|uh|hey|levi) )*"
+    r"(?:(?:please|let's|can we|can you|let us|i want to|i wanna|i'd like to) )?"
+    r"(?:(?:(?:start|play|do|restart) (?:the |a )?)?"
+    r"(?:open mic(?: night)?|show|backstage|backstage story)|start(?: it)?|begin)"
+    r"(?: please)?(?: levi)?"
 )
 HELP = {"help", "what can i do", "what can we do", "what can i say", "what are my options"}
-REPEAT = {"repeat", "repeat that", "say that again", "what were the choices", "come again"}
+REPEAT = {
+    "repeat", "repeat that", "say that again", "say again", "what were the choices", "come again",
+    "what", "sorry", "sorry what", "pardon", "huh", "what was that", "what did you say",
+    "can you repeat that",
+}  # fmt: skip
+NEWS = re.compile(
+    r"what happened (?:next|(?:after|with|at) the show)|how did the show go"
+    r"|what(?:'s| is) (?:the|your) (?:show )?news|what(?: show)? news"
+    r"|tell me (?:about )?(?:the|your) (?:show(?: news)?|news)"
+)
 
 
 @dataclass
@@ -106,7 +154,7 @@ class Show:
             self.step, self.ending = "opening", ""
             self.clarified = False
             return kit.opening, False
-        if words in {"what happened next", "how did the show go", "what happened after the show"}:
+        if NEWS.fullmatch(words):
             ending = kit.endings.get(self.ending or self.saved)
             if ending:
                 return ending.after, False
