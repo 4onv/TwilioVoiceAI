@@ -4,6 +4,8 @@ Use `/state` to show what Levi is doing. Twilio owns `/ws` for the phone convers
 
 ## Run The Booth locally
 
+Demo state is shared across tabs. Starting a scenario and pressing Reset each send a new snapshot. After Reset, both tabs should stay empty until another scenario starts. Run `npm test` in `frontend/` to exercise both subscribers.
+
 With Node 22 or later, open a terminal at the repository root. Stop any handbook preview using port 5173.
 
 ```sh

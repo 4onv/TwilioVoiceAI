@@ -64,6 +64,6 @@ The new case should pass with the kit change. If the first assertion fails, chec
 ## Keep the call consistent
 
 - A final prompt consumes the previous consent opportunity. A different question, interruption or relay error can invalidate it. Never treat an unrelated “yes” as permission. A private number cannot save a profile.
-- The gateway keeps up to ten history entries in memory. Only selected turns enter model history. The SQLite table holds the keyed caller identifier, name and one topic. A caller key is pseudonymous. Treat the file as private.
+- The gateway keeps up to ten history entries in memory. Only selected turns enter model history. SQLite holds a keyed profile with a name and topic, and a separately approved ending in `shows`. A caller key is pseudonymous. Treat the file as private.
 - The gateway cancels the current reply on interruption. Let cancellation propagate through any new model adapter. `phrase` checks the buffered response before sending any words. On timeout or provider failure, the director’s scripted line remains available.
 - Before review, run [the regression checks](testing.md). If you change the message sequence, exercise the [dashboard reader](frontend.md) and compare [local timings](performance.md) on the same machine.

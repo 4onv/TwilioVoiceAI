@@ -89,7 +89,8 @@ Next, confirm the shared line, account and spending limit privately. See [M0 evi
 | Area | Prototype (runs today) | Target design |
 |---|---|---|
 | Scenes | `OPEN`, `CHECK_IN`, `FOLLOW_UP`, `HANG`, `WIND_DOWN`, `END` | Adds `HOOK`, `REPLAY`, `TRACK` ([state machine](../architecture/state-machine.md)) |
-| Memory | Optional first name and one topic, saved only after a spoken "yes" | Facts, open loops, hooks, seen items ([memory](../architecture/memory.md)) |
+| [Open mic](../getting-started/try-it.md#play-the-open-mic) | Two spoken choices, four endings, undo and an optional callback | New episodes and dated story beats |
+| Memory | A first name and topic, plus a separately approved show ending | Facts, open loops, hooks, seen items ([memory](../architecture/memory.md)) |
 | Persona | [Short stories](modules.md#character-dialogue) and rotating greetings in `personas/levi.yaml` | A folder-based [persona kit](../concept/persona-kit.md); a draft is in `docs/proposed_architecture/personas/` |
 | Phrasing | Scripted lines, or Gemini when configured | Several providers with a backup model ([phrasing LLM](../components/phrasing-llm.md)) |
 | Safety | Regex rules in the director, plus an output filter | Separate [boundary guard](../components/boundary-guard.md) with a classifier |
