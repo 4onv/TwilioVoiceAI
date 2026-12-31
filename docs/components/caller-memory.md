@@ -1,6 +1,6 @@
 # Caller memory
 
-> **Status: partly built.** `levi/memory.py` stores a first name and one topic, only after a spoken "yes". Facts, open loops, hooks and seen items are target design.
+> **Status: partly built.** `levi/memory.py` stores a first name and one topic, only after a spoken "yes". The open mic ending has a separate save question and table. Facts, open loops, hooks and seen items are target design.
 
 ## 1. Purpose
 Stores and retrieves what Levi knows about each caller (profile, facts, open loops, hooks, tracks, seen items, call summaries), keyed by a hashed phone number, behind a `MemoryPort` interface.

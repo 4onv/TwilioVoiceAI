@@ -89,7 +89,8 @@ Next, confirm the shared line, account and spending limit privately. See [M0 evi
 | Area | Prototype (runs today) | Target design |
 |---|---|---|
 | Scenes | `OPEN`, `CHECK_IN`, `FOLLOW_UP`, `HANG`, `WIND_DOWN`, `END` | Adds `HOOK`, `REPLAY`, `TRACK` ([state machine](../architecture/state-machine.md)) |
-| Memory | Optional first name and one topic, saved only after a spoken "yes" | Facts, open loops, hooks, seen items ([memory](../architecture/memory.md)) |
+| [Open mic](../getting-started/try-it.md#play-the-open-mic) | Two spoken choices, four endings, undo and an optional callback | New episodes and dated story beats |
+| Memory | A first name and topic, plus a separately approved show ending | Facts, open loops, hooks, seen items ([memory](../architecture/memory.md)) |
 | Persona | [Short stories](modules.md#character-dialogue) and rotating greetings in `personas/levi.yaml` | A folder-based [persona kit](../concept/persona-kit.md); a draft is in `docs/proposed_architecture/personas/` |
 | Phrasing | Scripted lines, or Gemini when configured | Several providers with a backup model ([phrasing LLM](../components/phrasing-llm.md)) |
 | Safety | Regex rules in the director, plus an output filter | Separate [boundary guard](../components/boundary-guard.md) with a classifier |
@@ -100,7 +101,7 @@ Next, confirm the shared line, account and spending limit privately. See [M0 evi
 | Call length | Wind-down at 240 s, sign-off at 300 s | 360 s and 480 s ([cost guard](../components/cost-guard.md)) |
 | Closed or over limit | Busy signal (`<Reject>`) | In-character "studio's closed" message |
 | Reconnect | 12-second window, memory only | 60 seconds, then rebuilt from stored data |
-| Browser chat | [Type to Levi](../getting-started/try-it.md#chat-in-the-browser) on your own computer, with scripted replies | Not part of the phone design |
+| Browser chat | [Type to Levi](../getting-started/try-it.md#chat-in-the-browser) on your own computer, with scripted replies or a small model in the browser | Not part of the phone design |
 | Music, event log, browser call page, usage triggers | Not built | See [Components](../components/index.md) |
 
 ## In this section

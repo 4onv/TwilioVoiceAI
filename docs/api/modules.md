@@ -7,9 +7,11 @@ The backend is one Python package, `levi`.
 | `levi/server.py` | HTTP routes, sockets and call limits | `create_app()`, `Call` |
 | `levi/director.py` | Decides what happens on each turn | `Director`, `Session`, `Reply`, `Kit`, `load_kit()` |
 | `levi/voice.py` | Optional Gemini phrasing and output checks | `phrase()`, `allowed()`, `Gemini`, `Output` |
+| `levi/show.py` | Routes choices, undo and story callbacks using the persona file | `Show`, `ShowKit` |
 | `levi/memory.py` | Saves caller profiles in SQLite | `Memory`, `MemoryPort`, `caller_key()` |
 | `levi/config.py` | Loads and checks settings | `Settings` |
 | `levi/sim.py` | Text simulator, and the conversation loop it shares with the browser chat | `Chat`, `python -m levi.sim` |
+| `levi/notes.py` | Turns `personas/levi.yaml` into short notes for the browser model | `load_character()` |
 | `levi/chat.py` | Local service behind the browser chat page. Separate from the phone server. | `create_app()` |
 | `levi/preflight.py` | Checks local settings. `--public` exercises a trusted endpoint with a synthetic caller. `--model` makes one Gemini request. | `python -m levi.preflight` |
 | `examples/` | A Python `/state` reader and a local relay benchmark | `python -m examples.state_feed`, `python -m examples.benchmark` |
@@ -49,10 +51,31 @@ The page opens one WebSocket per call at `/talk`:
 | Step | Message |
 |---|---|
 | Page starts the call | `{"caller": "<random ID kept in the browser tab>"}` |
-| Levi speaks | `{"text": "...", "ended": false}` |
-| Caller types | `{"text": "..."}` |
+| Levi speaks | `{"text": "...", "ended": false, "source": "script"}` |
+| Caller types | `{"text": "...", "model": false}` |
+| Service asks the page for a draft | `{"ask": {"id": 1, "caller": "...", "said": "...", "before": "...", "detailed": false}}` |
+| Page answers | `{"id": 1, "draft": "...", "spare": "..."}` |
 
 When `ended` is `true`, the service closes the socket. A message in any other shape closes it with `1008`. Pages from other addresses are refused with HTTP `403`. Saved notes stay in memory and are gone when the service stops. It never reads `.env` or calls Gemini.
+
+### The browser model
+
+`model` is `true` once the page has loaded its own model. The director still decides every turn. Only turns it marks as open-ended ask for a draft, so crisis, age, identity, memory and goodbye replies always come from the script. `source` is `model` when a draft was used.
+
+A draft is cut to two finished sentences and must pass `allowed()`. If it fails or is empty, Levi says `spare`, the closest line of his own from `personas/levi.yaml`. If that fails too, or the page takes over 30 seconds, he says the scripted line.
+
+`detailed` is `true` when the caller writes 18 words or more, or asks for detail (“describe”, “explain”, “tell me everything”). The limit is then four sentences and 520 characters. Phone calls always keep the two-sentence limit.
+
+In `frontend/web/src/chat/`:
+
+1. `GET /character` returns the character text, the example replies and the notes, all from `personas/levi.yaml`.
+2. `brain.worker.ts` loads Qwen3 0.6B and a small embedding model with WebLLM, off the main thread.
+3. `download.ts` fetches the model files and counts the bytes for the progress bar. A dropped file is tried again, and finished files are kept.
+4. `brain.ts` turns each phrase that describes a note into a vector and keeps them in memory. There are only a few dozen notes, so there is no database. Casual typing (“whats ur fav”) is written out before the lookup.
+5. The character and examples are prefilled at load. The chat carries on for up to three turns and then starts again from the character, because a model this small begins to repeat itself. A short follow-up still gets the last exchange.
+6. If a question matches a note in Levi's own words and the answer shares nothing with it, or the answer is a flat “No”, he says the note.
+
+`ABOUT` in `levi/notes.py` holds the phrases each note is found by, separated by commas.
 
 ## Director
 
@@ -85,13 +108,13 @@ Each returns a `Reply` (`on_tick` may return `None`):
 4. Goodbye
 5. Attempts to change the rules
 6. "Are you real?"
-7. Yes or no to a save question
-8. Answer to a follow-up
-9. Name and topic, including the save question
-10. Questions about Levi
+7. Saved note controls, a pending save answer or a name lookup
+8. [Open mic](../getting-started/try-it.md#play-the-open-mic) and direct questions about Levi
+9. Answer to a follow-up
+10. Name and topic, including the save question
 11. Open conversation
 
-Only steps 8 and 11 can produce a reply the model may reword. The director alone changes the
+Only steps 9 and 11 can produce a reply the model may reword. The director alone changes the
 scene or saves data.
 
 ## Caller safety
@@ -108,8 +131,13 @@ The response avoids assuming a caller’s country. The gateway cannot dispatch h
 class MemoryPort(Protocol):
     def get_profile(self, key: str) -> tuple[str, str] | None: ...  # (name, topic)
     def upsert_profile(self, key: str, name: str, topic: str) -> None: ...
+    def get_show(self, key: str) -> str: ...
+    def save_show(self, key: str, ending: str) -> None: ...
+    def forget_show(self, key: str) -> None: ...
     def forget(self, key: str) -> None: ...
 ```
+
+The separate `shows` table holds a caller key and one approved ending ID. A show save never writes the caller's name or event. Say “What did you save?” for a list of stored categories, “Forget the show” or “Forget about the show” to drop that ending or “Forget me” to delete both records in one transaction. A new call prioritizes the personal follow-up if both exist. Say “What happened next?” to hear the show news.
 
 A profile holds a first name, if given, and one topic from `personas/levi.yaml`. It is saved
 only after the caller says yes. The key is `HMAC-SHA256(MEMORY_SECRET, phone number)`; the

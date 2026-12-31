@@ -6,6 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { ChatPage } from "../chat/ChatPage";
 
 class Socket {
+  static OPEN = 1;
+  readyState = 1;
   static last: Socket;
   onopen?: () => void;
   onmessage?: (event: { data: string }) => void;
@@ -16,8 +18,12 @@ class Socket {
   send(data: string) { this.sent.push(JSON.parse(data)); }
 }
 
-function answer(text: string, ended = false) {
-  act(() => Socket.last.onmessage?.({ data: JSON.stringify({ text, ended }) }));
+function receive(frame: object) {
+  act(() => Socket.last.onmessage?.({ data: JSON.stringify(frame) }));
+}
+
+function answer(text: string, ended = false, source = "script") {
+  receive({ text, ended, source });
 }
 
 function start(greeting = "Hey, Levi here.") {
@@ -25,7 +31,39 @@ function start(greeting = "Hey, Levi here.") {
   answer(greeting);
 }
 
+class ModelWorker {
+  static last?: ModelWorker;
+  onmessage?: (event: { data: unknown }) => void;
+  onerror?: () => void;
+  posted: unknown[] = [];
+  terminate = vi.fn();
+  constructor() { ModelWorker.last = this; }
+  postMessage(data: unknown) { this.posted.push(data); }
+}
+
+function fromModel(data: unknown) {
+  act(() => ModelWorker.last!.onmessage?.({ data }));
+}
+
+const character = { character: "You are Levi.", examples: [], notes: [] };
+
+async function loadModel() {
+  await userEvent.click(screen.getByRole("button", { name: "Use AI model" }));
+  await vi.waitFor(() => expect(ModelWorker.last!.posted).toEqual([{ load: character }]));
+}
+
+const stored = new Map<string, string>();
+
 beforeEach(() => {
+  stored.clear();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+    removeItem: (key: string) => stored.delete(key),
+  });
+  ModelWorker.last = undefined;
+  vi.stubGlobal("Worker", ModelWorker);
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json(character)));
   sessionStorage.clear();
   vi.stubGlobal("WebSocket", Socket);
 });
@@ -43,7 +81,7 @@ it("sends a message with Enter and shows the reply", async () => {
   expect(box).toHaveFocus();
   await user.type(box, "Who's Blue?{Enter}");
   expect(Socket.last.url).toMatch(/\/talk$/);
-  expect(Socket.last.sent[1]).toEqual({ text: "Who's Blue?" });
+  expect(Socket.last.sent[1]).toEqual({ text: "Who's Blue?", model: false });
   expect(box).toHaveValue("");
   expect(screen.getByText("Levi is thinking…")).toBeVisible();
   answer("Blue's my husky.");
@@ -113,4 +151,71 @@ it("says when the connection drops and ignores the old socket after a new call",
   start("Hey again.");
   expect(screen.getAllByText("New call")).toHaveLength(1);
   expect(screen.getByRole("status")).toHaveTextContent("On the line");
+});
+
+it("answers with the model once it has loaded", async () => {
+  render(<ChatPage />);
+  start();
+  await loadModel();
+  const bar = screen.getByRole("progressbar");
+  expect(bar).not.toHaveAttribute("value");
+  fromModel({ progress: 0.4, megabytes: [160, 401] });
+  expect(screen.getByText(/160 of 401 MB/)).toBeVisible();
+  expect(bar).toHaveValue(0.4);
+  fromModel({ ready: true });
+  expect(screen.getByText(/using an AI model/)).toBeVisible();
+
+  await userEvent.type(screen.getByRole("textbox"), "I love pizza{Enter}");
+  expect(Socket.last.sent.at(-1)).toEqual({ text: "I love pizza", model: true });
+  const ask = { id: 1, caller: "I love pizza", said: "Hey?", before: "", detailed: false };
+  receive({ ask });
+  expect(ModelWorker.last!.posted.at(-1)).toEqual({ ask });
+  expect(screen.getByText("Levi is thinking…")).toBeVisible();
+  fromModel({ id: 1, draft: { draft: "Pizza first!", spare: "I cook." } });
+  await vi.waitFor(() =>
+    expect(Socket.last.sent.at(-1)).toEqual({ id: 1, draft: "Pizza first!", spare: "I cook." }));
+  answer("Pizza first!", false, "model");
+  expect(screen.getByText("Levi · AI model")).toBeVisible();
+});
+
+it("goes back to the script when the model fails during a reply", async () => {
+  render(<ChatPage />);
+  start();
+  await loadModel();
+  fromModel({ ready: true });
+  await userEvent.type(screen.getByRole("textbox"), "I love pizza{Enter}");
+  receive({ ask: { id: 1, caller: "I love pizza", said: "", before: "", detailed: false } });
+  fromModel({ failed: "The model stopped." });
+  await vi.waitFor(() => expect(Socket.last.sent.at(-1)).toEqual({ id: 1, draft: null, spare: "" }));
+  answer("Where does it start?");
+  expect(screen.getByRole("alert")).toHaveTextContent("The model stopped.");
+  await userEvent.type(screen.getByRole("textbox"), "Hi{Enter}");
+  expect(Socket.last.sent.at(-1)).toEqual({ text: "Hi", model: false });
+});
+
+it("says when Levi's notes cannot be loaded", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 502 })));
+  render(<ChatPage />);
+  start();
+  await userEvent.click(screen.getByRole("button", { name: "Use AI model" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("character notes");
+  expect(ModelWorker.last!.terminate).toHaveBeenCalled();
+});
+
+it("remembers the choice until the model is turned off", async () => {
+  const page = render(<ChatPage />);
+  await loadModel();
+  fromModel({ ready: true });
+  page.unmount();
+  expect(ModelWorker.last!.terminate).toHaveBeenCalled();
+  ModelWorker.last = undefined;
+  render(<ChatPage />);
+  expect(screen.getByRole("progressbar")).toBeVisible();
+  await vi.waitFor(() => expect(ModelWorker.last?.posted).toHaveLength(1));
+  fromModel({ ready: true });
+  await userEvent.click(screen.getByRole("button", { name: "Use script only" }));
+  cleanup();
+  ModelWorker.last = undefined;
+  render(<ChatPage />);
+  expect(ModelWorker.last).toBeUndefined();
 });

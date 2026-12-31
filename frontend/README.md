@@ -39,7 +39,7 @@ Open **http://127.0.0.1:5173** in your browser:
 
 ## Chat With Levi
 
-A separate page where you type to Levi and he answers with scripted replies. It needs `uv` and does not use the Booth server.
+A separate page where you type to Levi and he answers with scripted replies, or with a small model that runs in the browser. It needs `uv` and does not use the Booth server.
 
 ```sh
 cd frontend
@@ -47,7 +47,7 @@ npm ci
 npm run dev:chat
 ```
 
-Open **http://127.0.0.1:5173/chat.html**. This starts the chat service (`levi/chat.py`) on port `8090` along with Vite, so stop `npm run dev` first. The page is in `web/src/chat/`.
+Open **http://127.0.0.1:5173/chat.html**. This starts the chat service (`levi/chat.py`) on port `8090` along with Vite, so stop `npm run dev` first. The page is in `web/src/chat/`. **Use AI model** needs WebGPU and downloads about 400 MB the first time.
 
 ---
 
@@ -97,11 +97,12 @@ Read by `@levi/server` only. Unknown `BOOTH_MODE` values are rejected at startup
 
 ---
 
-## 4. Resync in Live Mode
+## 4. Resync & Missed-Update Detection in Live Mode
 
-FastAPI's `/state` fan-out uses a bounded 32-message queue per observer and has no sequence numbers, so a slow consumer can miss intermediate updates silently.
+FastAPI's `/state` fan-out uses a bounded 32-message queue per observer and includes a monotonic `seq` on `snapshot` and each `agent.state` frame:
 
-- Click **Resync** in Live mode (calls `POST /api/resync`) to force the BFF to close and reopen its upstream `/state` WebSocket and wait for a fresh authoritative `snapshot`.
+- When the BFF detects a sequence gap (`seq > lastSeq + 1`), it logs the missed update count, closes the stale upstream socket immediately (ignoring any late frames from it), and schedules a reconnect to fetch a fresh authoritative `snapshot`. Note that each fresh snapshot resets the reconnect backoff counter (`attempt`) to `0`, so a chronically slow dashboard will reconnect at the shortest backoff delay on repeated gaps.
+- You can also click **Resync** in Live mode (calls `POST /api/resync`) at any time to force the BFF to close and reopen its upstream `/state` WebSocket and wait for a fresh `snapshot`.
 - Reopening browser SSE alone only replays the BFF's cached state; use **Resync** when you want a fresh snapshot from FastAPI.
 - `POST /api/resync` is rate-limited (returns `429 RATE_LIMITED` on rapid bursts).
 
@@ -128,6 +129,8 @@ npm test
 npm run build
 npm run test:loopback
 ```
+
+`npm test` checks that two dashboard tabs receive the scenario start and reset snapshots in order, both end empty and no canceled event arrives afterward.
 
 `npm run test:loopback` launches an isolated temporary FastAPI worker and the compiled Node BFF in Live mode, then executes signed `/voice`, `/ws`, and `/voice/after` requests (two-call `CHECK_IN` → `FOLLOW_UP` flow, barge-in `interrupt`, relay `reconnect`, caller separation, `403`/`1008` negative auth checks, `/api/resync`, and a zero-secret/zero-PII SSE audit).
 

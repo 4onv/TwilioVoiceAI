@@ -51,6 +51,7 @@ export class UpstreamStateClient {
   private ws: WebSocket | null = null;
   private generation = 0;
   private attempt = 0;
+  private lastSeq: number | null = null;
   private hasReceivedSnapshotEver = false;
   private currentSocketGotSnapshot = false;
   private stopped = false;
@@ -85,6 +86,7 @@ export class UpstreamStateClient {
     this.clearReconnectTimer();
     this.clearSnapshotTimer();
     this.generation += 1;
+    this.lastSeq = null;
     this.closeActiveSocket();
     this.rejectResyncWaiters(new Error("Upstream client stopped"));
     this.onStatus("offline");
@@ -120,6 +122,7 @@ export class UpstreamStateClient {
     this.clearSnapshotTimer();
     this.generation += 1;
     const gen = this.generation;
+    this.lastSeq = null;
     this.closeActiveSocket();
     this.currentSocketGotSnapshot = false;
     this.onStatus(pendingStatus);
@@ -220,10 +223,29 @@ export class UpstreamStateClient {
         this.clearSnapshotTimer();
         this.hasReceivedSnapshotEver = true;
         this.currentSocketGotSnapshot = true;
+        this.lastSeq = msg.seq ?? null;
         this.attempt = 0;
         this.onSnapshot(msg);
         this.resolveResyncWaiters();
       } else {
+        if (!this.currentSocketGotSnapshot) {
+          this.onLog("Ignored upstream delta before initial snapshot");
+          return;
+        }
+        if (msg.seq !== undefined) {
+          if (this.lastSeq !== null) {
+            if (msg.seq > this.lastSeq + 1) {
+              socketClosed = true;
+              this.handleSequenceGap(ws, msg.seq - this.lastSeq - 1);
+              return;
+            }
+            if (msg.seq <= this.lastSeq) {
+              this.onLog(`Ignored stale upstream state seq ${msg.seq} (last ${this.lastSeq})`);
+              return;
+            }
+          }
+          this.lastSeq = msg.seq;
+        }
         this.onAgentState(msg);
       }
     });
@@ -256,6 +278,27 @@ export class UpstreamStateClient {
       this.onStatus("reconnecting");
       this.scheduleReconnect();
     });
+  }
+
+  private handleSequenceGap(ws: WebSocket, missed: number): void {
+    this.clearSnapshotTimer();
+    // Bump generation before closing so late frames or close events from this socket are ignored.
+    this.generation += 1;
+    this.lastSeq = null;
+    this.currentSocketGotSnapshot = false;
+    if (this.ws === ws) {
+      this.ws = null;
+    }
+    try {
+      ws.terminate();
+    } catch {
+      // Ignore cleanup errors.
+    }
+    this.onLog(
+      `Detected ${missed} missed upstream state update(s); closing socket and scheduling resync`
+    );
+    this.onStatus("reconnecting");
+    this.scheduleReconnect();
   }
 
   private scheduleReconnect(): void {
