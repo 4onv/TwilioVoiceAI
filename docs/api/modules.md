@@ -8,6 +8,7 @@ The backend is one Python package, `levi`.
 | `levi/director.py` | Decides what happens on each turn | `Director`, `Session`, `Reply`, `Kit`, `load_kit()` |
 | `levi/voice.py` | Optional Gemini phrasing and output checks | `phrase()`, `allowed()`, `Gemini`, `Output` |
 | `levi/show.py` | Routes choices, undo and story callbacks using the persona file | `Show`, `ShowKit` |
+| `levi/lookup.py` | Matches everyday talk to a written reply, even when the wording differs a little | `Lookup.find()` |
 | `levi/memory.py` | Saves caller profiles in SQLite | `Memory`, `MemoryPort`, `caller_key()` |
 | `levi/config.py` | Loads and checks settings | `Settings` |
 | `levi/sim.py` | Text simulator, and the conversation loop it shares with the browser chat | `Chat`, `python -m levi.sim` |
@@ -22,6 +23,13 @@ The server and simulator use the same director, memory and phrasing code.
 ## Character dialogue
 
 The director reads short spoken replies from `stories` and `people` in `personas/levi.yaml`. The longer biography provides context for optional phrasing. The detailed family notes are writing references. Scripted questions about a character use only the approved spoken lines.
+
+Everyday talk comes from `small_talk` in `personas/levi_general.yaml` and `examples` in `personas/levi.yaml`. To add some, list what a caller might say under `heard` (or `also`) and what Levi answers under `replies` (or `levi`), then restart.
+
+- Close wording also matches: "Your music sounds terible" finds the reply to "Your music sounds terrible."
+- "I", "you" and "not" must agree, so "I'm single" is not treated as "Are you single?"
+- The lookup runs after the safety, memory, name, event, show and story rules.
+- Each written reply is said once per call. After that, or when nothing matches, Levi uses a line from `fallbacks`. Heavy news without its own reply gets one from `gentle`.
 
 Try “What are you working on?”, “Yeah!” and “Tell me more.” A bare yes advances a story only after an invitation. A new topic replaces that invitation. Only the separate save question can authorize storage.
 

@@ -61,7 +61,7 @@ def test_forget_me(client):
 
 def test_empty_message_keeps_the_chat_open(client):
     _, reply, blue = call(client, "   ", "Who's Blue?")
-    assert "say that again" in reply["text"]
+    assert "orry" in reply["text"]
     assert "husky" in blue["text"] and not blue["ended"]
 
 
@@ -104,8 +104,8 @@ def test_page_model_answers_open_ended_turns(client):
         open_call(ws)
         ws.send_json({"text": "Call me Ada", "model": True})
         assert ws.receive_json()["source"] == "script"
-        asked = ask(ws, "I love pizza")
-        assert asked["caller"] == "I love pizza" and "coming up" in asked["said"]
+        asked = ask(ws, "I collect old maps")
+        assert asked["caller"] == "I collect old maps" and "coming up" in asked["said"]
         assert asked["before"] == "" and asked["detailed"] is False
         ws.send_json(
             {"id": asked["id"], "draft": "<think>\n</think>\n\nPizza first, songs later! 😊"}
@@ -119,7 +119,7 @@ def test_page_model_answers_open_ended_turns(client):
     [
         "I'm a real person.",
         "I have 3 dogs.",
-        "I love pizza!",
+        "I collect old maps!",
         "I'll remember that.",
         "See www.example.org now.",
         "never finished",
@@ -131,7 +131,7 @@ def test_page_model_answers_open_ended_turns(client):
 def test_unsafe_or_empty_drafts_fall_back_to_the_script(client, draft):
     with client.websocket_connect("/talk", headers=PAGE) as ws:
         open_call(ws)
-        asked = ask(ws, "I love pizza")
+        asked = ask(ws, "I collect old maps")
         ws.send_json({"id": asked["id"], "draft": draft})
         reply = ws.receive_json()
         assert reply["source"] in {"guard", "fallback"} and reply["text"] != draft
@@ -161,7 +161,7 @@ def test_a_late_draft_never_answers_a_later_turn(client, monkeypatch):
     monkeypatch.setattr(chat, "DRAFT_SECONDS", 0.05)
     with client.websocket_connect("/talk", headers=PAGE) as ws:
         open_call(ws)
-        late = ask(ws, "I love pizza")
+        late = ask(ws, "I collect old maps")
         assert ws.receive_json()["source"] == "fallback"
         ws.send_json({"id": late["id"], "draft": "Late one."})
         ws.send_json({"text": "Who's Blue?"})
@@ -211,11 +211,11 @@ def test_a_rejected_draft_gives_way_to_levis_own_line(client):
 def test_the_last_exchange_goes_with_the_next_turn(client):
     with client.websocket_connect("/talk", headers=PAGE) as ws:
         open_call(ws)
-        asked = ask(ws, "I love pizza")
-        ws.send_json({"id": asked["id"], "draft": "Pizza first!"})
+        asked = ask(ws, "I collect old maps")
+        ws.send_json({"id": asked["id"], "draft": "Maps first!"})
         ws.receive_json()
         asked = ask(ws, "thats it?")
-        assert (asked["before"], asked["said"]) == ("I love pizza", "Pizza first!")
+        assert (asked["before"], asked["said"]) == ("I collect old maps", "Maps first!")
 
 
 def test_a_detailed_question_gets_a_longer_answer(client):

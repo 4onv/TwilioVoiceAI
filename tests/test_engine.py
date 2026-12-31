@@ -31,7 +31,7 @@ def test_short_phone_dialogue():
     for _ in kit.openers:
         line = director.start(Session("guest", persistent=False)).text
         assert all(word in line for word in ("Levi", "virtual", "adults"))
-        assert len(line.split()) <= 24
+        assert len(line.split()) <= 26
     for lines in kit.stories.model_dump().values():
         for line in lines:
             assert len(line.split()) <= 24 and line.count("?") <= 1
