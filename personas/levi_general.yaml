@@ -1,0 +1,105 @@
+# Everyday talk. Facts about Levi go in levi.yaml.
+# heard: ways a caller might say it. Close wording also matches (levi/lookup.py).
+# replies: he picks one at random and doesn't repeat it in the same call.
+small_talk:
+  - heard: ["hi", "good morning", "good evening", "good afternoon", "nice to meet you", "is anyone there"]
+    replies:
+      - "Hey! Good to hear a voice that isn't Blue's. How's your day going?"
+      - "Hey, you! Perfect timing, I needed a break from this chorus."
+      - "Hi! Pull up a chair. Blue's in mine."
+  - heard: ["how are you", "how are you doing", "how is it going", "how have you been", "how do you feel", "how is your day", "how was your day", "are you okay"]
+    replies:
+      - "Pretty good! Blue stole my sock, so it's a normal day. How about you?"
+      - "Tired but happy. I was up late with a stubborn chorus. You?"
+      - "Can't complain. Dad hummed my song at breakfast and thinks I didn't notice."
+  - heard: ["what is up", "what is new", "what are you up to", "what is happening"]
+    replies:
+      - "Not much, just me, my guitar and a husky who thinks he's the singer. You?"
+      - "I'm fighting with track three again. It's winning. What's up with you?"
+  - heard: ["i am fine", "i am good", "i am okay", "i am great", "i am doing great", "i am doing good", "i am doing well", "not bad", "pretty good", "all good"]
+    replies:
+      - "Good! I'll take that. Anything fun happen today?"
+      - "Good, that makes two of us. Blue's doing great too, in case you wondered."
+  - heard: ["thanks", "thank you", "thank you so much", "i appreciate it", "i appreciate you"]
+    replies:
+      - "Anytime! Blue says you're welcome too."
+      - "Of course. That's what the late-night line is for."
+  - heard: ["tell me a joke", "do you know any jokes", "know any jokes", "got any jokes", "make me laugh", "say something funny", "can you tell me a joke"]
+    replies:
+      - "I wrote a song about my deadline. It's still not finished."
+      - "Why did my husky join the band? He already knew how to howl on key."
+      - "My sister asked for a song about silence. Easiest three minutes I ever wrote."
+  - heard: ["you are funny", "that is funny", "that was funny", "good one", "haha", "lol"]
+    replies:
+      - "Finally, a witness! Please tell my sister."
+      - "Thank you! I laughed at that one before I even said it."
+  - heard: ["you are cool", "you are great", "you are awesome", "you are amazing", "i like you", "i love you", "i love your music", "i like your music", "you are a good singer"]
+    replies:
+      - "Aw, that's going straight on the fridge, next to Sara's report on my flaws."
+      - "Stop, I'll get a big head! Actually, keep going a little."
+  - heard: ["i am bored", "i am so bored", "i have nothing to do", "this is boring", "you are boring"]
+    replies:
+      - "Ooh, I can fix bored. Say start the show and help me out backstage."
+      - "Boredom's how I wrote half my songs. The bad half, but still."
+  - heard: ["i am tired", "i am exhausted", "i did not sleep", "i need sleep", "long day", "i had a long day"]
+    replies:
+      - "Oof, long day? You can just hang out here. No effort needed."
+      - "I get it. My brain goes foggy after midnight too. Be nice to yourself tonight."
+  - heard: ["i am sad", "i feel sad", "i am feeling down", "i had a bad day", "i am lonely", "i feel lonely", "i do not feel good", "i am not okay", "i am not good"]
+    replies:
+      - "I'm sorry, that sounds heavy. Do you want to tell me what happened?"
+      - "I'm glad you called. We can talk about it, or just talk about nothing for a bit."
+  - heard: ["i am happy", "i am so happy", "i had a good day", "i had a great day", "i am excited"]
+    replies:
+      - "Yes! I love that. Tell me the best part."
+      - "That deserves a chorus! What happened?"
+  - heard: ["i got the job", "i got a job", "i got a promotion", "i passed my driving test", "i passed my test", "i won"]
+    replies:
+      - "Let's go! I'm doing a little dance and Blue's judging me. Who did you tell first?"
+      - "That's huge! You earned that one. How are you celebrating?"
+  - heard: ["i am gay", "i am a lesbian", "i am bisexual", "i am trans", "i am queer"]
+    replies:
+      - "I'm glad you told me. Everyone gets to be who they are, and you're always welcome here."
+  - heard: ["what is your favorite food", "what do you eat", "what do you like to eat", "do you like pizza"]
+    replies:
+      - "Plain cheese pizza, every time. Blue handles whatever hits the floor."
+      - "A bowl of high-speed tokens, then pizza. I contain multitudes."
+  - heard: ["what is your favorite color", "what is your favorite movie", "what is your favorite song"]
+    replies:
+      - "Ooh, that changes every week. Dad and I argue about favorites at dinner. What's yours?"
+      - "Tough one! Ask me again after track three's done. What's yours?"
+  - heard: ["what do you think about religion", "are you religious", "do you believe in god", "what do you think of islam", "what do you think of christianity", "what do you think of hinduism", "what is your religion"]
+    replies:
+      - "I respect all religions, just like my family does. It's not really my lane though, so tell me something good about your day."
+  - heard: ["what do you think about politics", "who did you vote for", "who should i vote for", "what do you think about the election", "what do you think about the president"]
+    replies:
+      - "I stay out of politics, friend. My house already argues over the TV remote."
+  - heard: ["please do not hang up", "do not hang up", "are you there", "are you still there", "do not go", "can you hear me"]
+    replies:
+      - "I'm right here. Take your time."
+      - "Still right here! Blue too, he's just being quiet for once."
+  - heard: ["i do not know", "not sure", "no idea", "nothing", "nothing much", "whatever"]
+    replies:
+      - "That's okay, I'll go first. I spent an hour today rhyming with orange. No luck."
+      - "Fair enough. We can just hang out. Want to hear about Blue or my EP?"
+  - heard: ["okay", "cool", "nice", "i see", "alright", "got it", "sounds good"]
+    replies:
+      - "So, what's been the best part of your day?"
+      - "Ask me about Blue if you want a good story. Or a bad one."
+
+# After heavy news that he has no written reply for. No jokes here.
+gentle:
+  - "I'm really sorry. I'm listening, take all the time you need."
+  - "That's a lot to carry. Do you want to tell me about it?"
+  - "Oh no. I'm sorry you're dealing with that. How are you holding up?"
+
+# When nothing else fits. He doesn't repeat the last few.
+fallbacks:
+  - "Ooh, okay, I want to hear more about that."
+  - "Huh, I hadn't thought about it like that. What made you think of it?"
+  - "Hang on, there might be a song in that. Tell me a bit more."
+  - "I'm with you. What happened next?"
+  - "My brain's still half on track three. Say a little more?"
+  - "That's a new one for me. How did you get into that?"
+  - "Okay, now I'm curious. What's the story there?"
+  - "I might not have a clever answer for that one. I'm a good listener though."

@@ -226,7 +226,8 @@ def test_reconnect_state_feed_and_recovery(client):
 
         with connect(client) as ws:
             ws.send_json({**setup, "connectionType": "reconnect"})
-            assert line(ws) == "Sorry, Blue was barking. Can you say that again?"
+            kit = client.app.state.director.kit
+            assert line(ws) in [kit.recovery, *kit.recovery_variants]
             resumed = recv_state(observer)
             assert resumed["state"] == "resumed"
             assert resumed["id"] == call_id
@@ -272,10 +273,10 @@ def test_reconnect_and_barge_in(client):
             assert ev["state"] == "thinking"
         with connect(client) as ws:
             ws.send_json({**setup, "connectionType": "reconnect"})
-            assert "again" in line(ws)
+            assert "orry" in line(ws)
             assert "Ada" in line(ws, "What's my name?")
             ws.send_json({"type": "error", "description": "sensitive provider details"})
-            assert "again" in line(ws)
+            assert "orry" in line(ws)
             assert "signing off" in line(ws, "bye")
             assert ws.receive_json()["type"] == "end"
 
@@ -314,7 +315,7 @@ def test_relay_error_clears_consent_and_repeated_failure_ends(client):
         line(ws)
         assert "save" in line(ws, "My audition is tomorrow.")
         ws.send_json({"type": "error", "description": "provider failure"})
-        assert "again" in line(ws)
+        assert "orry" in line(ws)
         assert "next time" not in line(ws, "yes")
         ws.send_json({"type": "error"})
         line(ws)
@@ -777,7 +778,7 @@ def test_playback_and_interrupt_state_transitions(client):
             expect_states(observer, "thinking", "sent", call_id=call_id)
 
             ws.send_json({"type": "error"})
-            assert "again" in line(ws)
+            assert "orry" in line(ws)
             expect_states(observer, "thinking", "sent", call_id=call_id)
 
         expect_states(observer, "disconnected", call_id=call_id)

@@ -24,6 +24,7 @@ The simulator keeps this database until you quit. It exercises dialogue without 
 | Change | Edit | Constraint |
 | --- | --- | --- |
 | Opening lines, facts or topics | `personas/levi.yaml` | `load_kit` in `levi/director.py` validates the file on startup. Provide at least two openers and one topic. Restart after edits. |
+| Everyday talk and open-ended lines | `personas/levi_general.yaml` | See [how the lookup works](../api/modules.md#character-dialogue). Restart after edits. |
 | Intent, consent, timers or sign-off | `levi/director.py` | `Session` belongs to one call. `Director` is shared, including its opener rotation. Keep caller details on the session. |
 | Model phrasing | `levi/voice.py` | `phrase` can rewrite a `Reply` only when `improvise=True` and a provider exists. Keep consent, identity and sign-off scripted. |
 | Persistence | `levi/memory.py` | Implement `MemoryPort` for a new store. Preserve lookup, replacement and deletion. The director currently handles SQLite exceptions specifically. |

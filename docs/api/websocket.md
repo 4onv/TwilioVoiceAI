@@ -135,7 +135,7 @@ If the socket drops, pending consent is cleared and the call is kept for 12 seco
 | When the socket dropped | What Levi says |
 |---|---|
 | During the sign-off | The sign-off again |
-| Before he answered a caller turn meant for the model | The `recovery` line from `personas/levi.yaml` (currently `"Sorry, Blue was barking. Can you say that again?"`) |
+| Before he answered a caller turn meant for the model | A `recovery` or `recovery_variants` line from `personas/levi.yaml`, chosen at random |
 | Any other time | Nothing; he waits for the caller |
 
 After 12 seconds the call ends. Restarting the server also ends every call.

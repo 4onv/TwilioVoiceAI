@@ -1,3 +1,4 @@
+import random
 import re
 import secrets
 import sqlite3
@@ -9,6 +10,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field
 
+from .lookup import Lookup
 from .memory import MemoryPort
 from .show import Line, Show, ShowKit
 
@@ -23,6 +25,17 @@ class Stories(BaseModel):
     friends: tuple[Line, ...] = Field(min_length=1)
 
 
+class Example(BaseModel):
+    caller: str = Field(min_length=1)
+    also: tuple[str, ...] = ()
+    levi: str = Field(min_length=1, max_length=260)
+
+
+class SmallTalk(BaseModel):
+    heard: tuple[str, ...] = Field(min_length=1)
+    replies: tuple[Line, ...] = Field(min_length=1)
+
+
 class Kit(BaseModel):
     identity: str
     style: str
@@ -30,19 +43,26 @@ class Kit(BaseModel):
     daily: str
     personality: str
     recovery: str
+    recovery_variants: list[str] = []
     openers: list[str] = Field(min_length=2)
     topics: dict[str, str] = Field(min_length=1)
     stories: Stories
     people: dict[str, Line]
     show: ShowKit
+    examples: list[Example]
+    small_talk: list[SmallTalk]
+    gentle: list[Line] = Field(min_length=2)
+    fallbacks: list[Line] = Field(min_length=5)
 
 
 def load_kit():
-    return Kit.model_validate(
-        yaml.safe_load(
-            (Path(__file__).parents[1] / "personas/levi.yaml").read_text(encoding="utf8")
-        )
+    """Levi's own facts and lines, plus his everyday talk."""
+    folder = Path(__file__).parents[1] / "personas"
+    levi, general = (
+        yaml.safe_load((folder / name).read_text(encoding="utf8"))
+        for name in ("levi.yaml", "levi_general.yaml")
     )
+    return Kit.model_validate({**general, **levi})
 
 
 # Words that follow "I'm" or "my name is" without being a name.
@@ -135,6 +155,13 @@ NEGATED = re.compile(r"\b(?:never|not|no|\w+n't)(?: \w+){0,2} $")
 UNSURE = re.compile(r"\b(?:don't know|not sure|no idea|waiting|hope|hoping|if i|yet)\b")
 
 
+HEAVY = re.compile(
+    r"\b(?:died|dead|dying|passed away|funeral|hospital|cancer|sick|fired|laid off|divorce\w*"
+    r"|broke up|dumped|miscarriage|cry(?:ing)?|heartbroken|depress\w+|awful|hurts?|abus\w+"
+    r"|need help|lost my (?!voice|keys|phone)\w+|yelled at me|(?:hates?|nobody loves) me)\b"
+)
+
+
 def outcome(t):
     """Return "bad", "good" or "" for a follow-up answer. Leave anything ambiguous open."""
     if UNSURE.search(t):
@@ -188,6 +215,7 @@ class Session:
     show: Show = field(default_factory=Show)
     story: tuple[str, ...] = ()
     invited: bool = False
+    said: list[str] = field(default_factory=list)
     turns: int = 0
     strikes: int = 0
     started: float = field(default_factory=time.monotonic)
@@ -221,9 +249,41 @@ class Reply:
 
 
 class Director:
-    def __init__(self, memory: MemoryPort, kit: Kit):
+    def __init__(self, memory: MemoryPort, kit: Kit, rng=None):
         self.memory, self.kit = memory, kit
-        self.previous = -1
+        self.rng = rng or random.Random()
+        self.opener = self.recovered = ""
+        self.lookup = Lookup(
+            [(talk.heard, talk.replies) for talk in kit.small_talk]
+            + [((example.caller, *example.also), (example.levi,)) for example in kit.examples]
+        )
+
+    def gently(self, s):
+        fresh = [line for line in self.kit.gentle if line not in s.said] or self.kit.gentle
+        line = self.rng.choice(fresh)
+        s.said.append(line)
+        return Reply(line, True)
+
+    def another(self, lines, last):
+        """Any line except the one he just used."""
+        return self.rng.choice([line for line in lines if line != last] or lines)
+
+    def recover(self):
+        lines = list(dict.fromkeys([self.kit.recovery, *self.kit.recovery_variants]))
+        self.recovered = self.another(lines, self.recovered)
+        return Reply(self.recovered)
+
+    def everyday(self, s, replies=()):
+        """A written reply for everyday talk, once per call. Otherwise an open line."""
+        fresh = [line for line in replies if line not in s.said]
+        if fresh:
+            line, improvise = self.rng.choice(fresh), False
+        else:
+            recent = s.said[-4:]
+            line = self.rng.choice([line for line in self.kit.fallbacks if line not in recent])
+            improvise = True
+        s.said.append(line)
+        return Reply(line, improvise)
 
     def start(self, s):
         try:
@@ -250,10 +310,8 @@ class Director:
             s.scene = "HANG"
             return Reply(f"It's Levi, your virtual singer. {ending.callback} Want the rest?")
         s.scene = "CHECK_IN"
-        self.previous = (self.previous + 1) % len(self.kit.openers)
-        return Reply(
-            f"I'm Levi, a virtual pop singer. This line's for adults. {self.kit.openers[self.previous]}"
-        )
+        self.opener = self.another(self.kit.openers, self.opener)
+        return Reply(f"I'm Levi, a virtual pop singer. This line's for adults. {self.opener}")
 
     def on_tick(self, s, now, soft=240, hard=300):
         if now - s.started >= hard:
@@ -328,7 +386,7 @@ class Director:
             return Reply("Sure. What's on your mind?")
         elif match := re.fullmatch(
             r"(?:(?:hey )?levi[, ]+)?(?:who(?:'s| is| are)|tell me about|what about|how(?:'s| is)) "
-            r"(?:your )?(?:(?:uncle|grandma|best) )?([a-z]+)",
+            r"(?:your )?(?:(?:uncle|aunt|grandma|best) )?([a-z]+)",
             words,
         ):
             subject = match[1]
@@ -377,7 +435,7 @@ class Director:
         confirmed, remaining, invited = s.pending, s.story, s.invited
         s.drop_question()
         if not t:
-            return Reply(self.kit.recovery)
+            return self.recover()
         s.turns += 1
         if CRISIS.search(t):
             s.show.step = ""
@@ -455,7 +513,9 @@ class Director:
             return Reply("Okay, we'll keep that between us for this call.")
         if re.search(r"\b(?:(?:what's|what is|know|remember) my name|who am i|remember me)\b", t):
             return Reply(f"You go by {s.name}." if s.name else "What should I call you?")
-        name = introduction(text, s.scene == "CHECK_IN")
+        chatter = self.lookup.find(t)
+        # "Haha" or "Nice" answers the greeting. It isn't a name.
+        name = introduction(text, s.scene == "CHECK_IN" and not chatter)
         topic = next((k for k in self.kit.topics if re.search(rf"\b{k}\b", t)), "")
         if topic or (name and re.search(r"\b(?:call me|my name|i go by)\b", t)):
             s.show.step = ""
@@ -533,6 +593,10 @@ class Director:
             )
         if name and s.name:
             return Reply(f"Hey, {s.name}. What's the big thing coming up for you?")
+        if chatter:
+            return self.everyday(s, chatter)
+        if HEAVY.search(t):
+            return self.gently(s)
         if re.search(r"\b(sing|replay|play me|song|lyrics)\b", t):
             return Reply(
                 "I'm keeping it spoken tonight. Here's a line I'm trying out. The lights go low, but the line stays open."
@@ -545,11 +609,4 @@ class Director:
         if s.topic and not s.topic_used:
             s.topic_used = True
             return Reply(self.kit.topics[s.topic], True)
-        return Reply(
-            [
-                "What's the bit you keep coming back to?",
-                "If tonight had a title, what would it be?",
-                "Give me the scene. Where does it start?",
-            ][s.turns % 3],
-            True,
-        )
+        return self.everyday(s)

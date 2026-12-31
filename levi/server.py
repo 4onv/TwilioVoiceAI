@@ -19,7 +19,7 @@ from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSoc
 from twilio.request_validator import RequestValidator
 
 from .config import Settings
-from .director import Director, Reply, Session, load_kit
+from .director import Director, Session, load_kit
 from .memory import Memory, caller_key
 from .voice import Gemini, phrase
 
@@ -316,7 +316,7 @@ def create_app(config=None, provider=None):
                 if s.scene == "END":
                     task = asyncio.create_task(speak(director.finish(s)))
                 elif s.history and s.history[-1][0] == "user":
-                    task = asyncio.create_task(speak(Reply(director.kit.recovery)))
+                    task = asyncio.create_task(speak(director.recover()))
             else:
                 call.opened = True
                 s.started = s.last = time.monotonic()
@@ -390,7 +390,7 @@ def create_app(config=None, provider=None):
                         discard(sid, "relay_error")
                         break
                     error_replied = True
-                    task = asyncio.create_task(speak(Reply(director.kit.recovery)))
+                    task = asyncio.create_task(speak(director.recover()))
                 elif (
                     not task
                     and caller_since is None
