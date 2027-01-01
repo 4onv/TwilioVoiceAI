@@ -132,10 +132,33 @@ def hear(levi, text):
         "I just got the job I interviewed for and my mom died",
         "I got the job but my dog died",
         "Your music helped me when my mom died",
+        "I passed my exam and my mom died",
+        "My interview went well but my dad died",
     ],
 )
 def test_serious_news_wins_over_good_news(levi, text):
     assert hear(levi, text).text in KIT.gentle
+
+
+def test_serious_news_wins_on_a_follow_up(levi):
+    levi.memory.upsert_profile("caller", "Ren", "exam")
+    s = dial(levi)
+    assert levi.on_caller_turn(s, "I passed but my mom died").text in KIT.gentle
+    assert levi.memory.get_profile("caller")[1] == ""
+    levi.memory.upsert_profile("caller", "Ren", "exam")
+    assert "Oof" in levi.on_caller_turn(dial(levi), "It was awful").text
+
+
+def test_music_feedback_keeps_a_follow_up_open(levi):
+    levi.memory.upsert_profile("caller", "Ren", "exam")
+    s = dial(levi)
+    assert "my feelings" in levi.on_caller_turn(s, "Your music is terrible").text
+    assert s.scene == "FOLLOW_UP" and levi.memory.get_profile("caller")[1] == "exam"
+
+
+def test_a_job_at_a_hospital_is_good_news(levi):
+    assert hear(levi, "I got the job at the hospital").text not in KIT.gentle
+    assert hear(levi, "I'm at the hospital with my dad").text in KIT.gentle
 
 
 @pytest.mark.parametrize(
@@ -172,6 +195,10 @@ def test_real_wins_are_still_celebrated(levi, text):
         ("I hate your music", "my feelings"),
         ("Why is your music so bad?", "my feelings"),
         ("Your music is awful", "my feelings"),
+        ("Your music is not good", "my feelings"),
+        ("Your album sucks", "my feelings"),
+        ("I love your album", "fridge|big head"),
+        ("Your EP is great", "fridge|big head"),
     ],
 )
 def test_music_feedback_gets_its_own_reply(levi, text, want):
@@ -203,6 +230,14 @@ def test_an_opinion_on_his_career_is_not_the_ep_story(levi, text):
         "Your music?",
         "How's track three?",
         "What are u working on?",
+        "Did you finish your EP?",
+        "Any news on your EP?",
+        "Who writes your music?",
+        "Do you like your music?",
+        "Why did you start your career?",
+        "Describe your music",
+        "Which song on your album is your favorite?",
+        "I want to hear your album",
     ],
 )
 def test_questions_about_his_work_still_get_the_ep_story(levi, text):
@@ -219,6 +254,12 @@ def test_questions_about_his_work_still_get_the_ep_story(levi, text):
         "are u really an ai",
         "Are you actually a robot?",
         "who are u",
+        "ur an ai",
+        "You're an AI, right?",
+        "are you even human",
+        "are you a person",
+        "is this an ai",
+        "am I talking to a robot",
     ],
 )
 def test_shorthand_still_gets_the_written_ai_answer(levi, text):
