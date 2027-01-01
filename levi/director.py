@@ -161,6 +161,37 @@ HEAVY = re.compile(
     r"|need help|lost my (?!voice|keys|phone)\w+|yelled at me|(?:hates?|nobody loves) me)\b"
 )
 
+# "I got the job at the hospital" is not serious news.
+WORKPLACE = re.compile(
+    r"\b(?:job|work(?:s|ed|ing)?|interview\w*|shift|volunteer\w*) (?:at|in|for|with) "
+    r"(?:\w+ ){0,3}?(?:hospital|cancer \w+|funeral home)\b"
+)
+
+WORK = re.compile(r"\b(?:you working on|track three|your (?:\w+ )?(?:career|album|ep|music))\b")
+# What a caller says about his work, rather than asks. These don't get the career story.
+OPINION = re.compile(
+    r"^(?:(?:hey|hi|hello|levi|wow|oh|okay|so|and|but|well|honestly|man)[, ]+)*"
+    r"(?:i(?!'d| (?:want|wanna|would|need|heard about))\b|i'm\b|your (?:\w+ )?(?:career|album|ep|music) \w)"
+    r"|\bcareer (?:shift|change|switch|move|decision)\b"
+    r"|\byour (?:\w+ )?(?:album|ep|music) so \w+"
+)
+IDENTITY = re.compile(
+    r"\bare you (?:(?:really|actually|just|even|still) )?(?:an? )?(?:real|human|person|ai|robot|bot)\b"
+    r"|\b(?:you're|you are|your) (?:(?:really|actually|just) )?an? (?:ai|robot|bot)\b"
+    r"|\b(?:is this|am i (?:talking|speaking) (?:to|with)) (?:an? )?(?:real )?(?:ai|robot|bot|human|person)\b"
+    r"|\b(?:who are you|what are you exactly)\b"
+)
+
+
+def serious(t):
+    return HEAVY.search(WORKPLACE.sub("", t))
+
+
+def typed(t):
+    """Write out "u" and "ur" so every rule reads them as "you" and "your"."""
+    t = re.sub(r"\br(?= (?:u|you)\b)", "are", t)
+    return re.sub(r"(?<![\w.&-])(u|ur)(?![\w&-]|\.\w)", lambda m: f"yo{m[1]}", t)
+
 
 def outcome(t):
     """Return "bad", "good" or "" for a follow-up answer. Leave anything ambiguous open."""
@@ -416,7 +447,7 @@ class Director:
             lines = stories.home
         elif re.search(r"\b(codenest|used to do|why did you (?:quit|leave) coding)\b", words):
             lines = stories.career[1:]
-        elif re.search(r"\b(you working on|your (?:career|album|ep|music)|track three)\b", words):
+        elif WORK.search(words) and not OPINION.search(words):
             lines = stories.career
         elif re.search(r"\b(you doing|typical day|daily routine)\b", words):
             lines = stories.daily
@@ -430,7 +461,7 @@ class Director:
 
     def on_caller_turn(self, s, text):
         text = text.strip()[:600].replace("’", "'")
-        t = text.lower()
+        t = typed(text.lower())
         s.last, s.strikes = time.monotonic(), 0
         confirmed, remaining, invited = s.pending, s.story, s.invited
         s.drop_question()
@@ -471,10 +502,7 @@ class Director:
         ):
             s.story, s.invited = self.kit.stories.career, True
             return Reply("I'm sticking with Levi. Want to hear what I'm working on?")
-        if re.search(
-            r"\b(are you (?:an? )?(?:real|human|ai|robot|bot)|who are you|what are you exactly)\b",
-            t,
-        ):
+        if IDENTITY.search(t):
             return Reply("I'm Levi, a virtual pop artist. Code and late nights, basically.")
         if re.fullmatch(
             r"(?:please )?(?:forget(?: about)?|delete|clear) (?:just )?(?:the |my )?show(?: ending)?[.! ]*",
@@ -536,6 +564,12 @@ class Director:
             return response
         # A cast question can pause a choice. Other conversation ends it on this turn.
         s.show.step = ""
+        # Serious news wins over events and partial matches: "I passed my exam and my mom died".
+        heavy = serious(t) and not self.lookup.find(t, exact=True)
+        if chatter and not heavy and WORK.search(t):
+            if s.scene == "CHECK_IN":
+                self.open_up(s)
+            return self.everyday(s, chatter)
         if s.scene == "FOLLOW_UP":
             # A delayed answer to a canceled question says nothing about the event.
             if SAVE_YES.fullmatch(t) or re.fullmatch(r"(?:no|nah|nope|no thanks)[.! ]*", t):
@@ -566,6 +600,8 @@ class Director:
                     return Reply(
                         "Oof, that's hard. Want to talk through the bit that stuck with you?"
                     )
+                if heavy:
+                    return self.gently(s)
                 if news == "good":
                     return Reply("Oh, that deserves a chorus! Who did you tell first?")
                 return Reply(f"Give me one detail from that {s.topic} you want to hold onto.", True)
@@ -573,6 +609,9 @@ class Director:
             s.name = name
         if s.scene == "CHECK_IN" and (s.name or s.turns >= 2 or "skip" in t):
             s.scene = "HANG"
+        if heavy:
+            self.open_up(s)
+            return self.gently(s)
         changed = topic and topic != s.topic
         if changed:
             s.topic = topic
@@ -595,8 +634,6 @@ class Director:
             return Reply(f"Hey, {s.name}. What's the big thing coming up for you?")
         if chatter:
             return self.everyday(s, chatter)
-        if HEAVY.search(t):
-            return self.gently(s)
         if re.search(r"\b(sing|replay|play me|song|lyrics)\b", t):
             return Reply(
                 "I'm keeping it spoken tonight. Here's a line I'm trying out. The lights go low, but the line stays open."

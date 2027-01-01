@@ -1,12 +1,13 @@
 import json
 import random
+import re
 from itertools import pairwise
 from pathlib import Path
 
 import pytest
 import yaml
 
-from levi.director import Director, Session, load_kit
+from levi.director import Director, Session, load_kit, typed
 from levi.memory import Memory
 from levi.notes import load_character
 from levi.voice import allowed
@@ -115,6 +116,166 @@ def test_chatter_after_the_greeting_is_not_a_name(levi, text):
 )
 def test_heavy_news_gets_a_gentle_line(levi, text):
     assert levi.on_caller_turn(dial(levi), text).text in KIT.gentle
+
+
+def hear(levi, text):
+    s = dial(levi)
+    s.scene = "HANG"
+    return levi.on_caller_turn(s, text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I passed my driving test and my mom died",
+        "I passed my driving test but my dad is in the hospital",
+        "I just got the job I interviewed for and my mom died",
+        "I got the job but my dog died",
+        "Your music helped me when my mom died",
+        "I passed my exam and my mom died",
+        "My interview went well but my dad died",
+    ],
+)
+def test_serious_news_wins_over_good_news(levi, text):
+    assert hear(levi, text).text in KIT.gentle
+
+
+def test_serious_news_wins_on_a_follow_up(levi):
+    levi.memory.upsert_profile("caller", "Ren", "exam")
+    s = dial(levi)
+    assert levi.on_caller_turn(s, "I passed but my mom died").text in KIT.gentle
+    assert levi.memory.get_profile("caller")[1] == ""
+    levi.memory.upsert_profile("caller", "Ren", "exam")
+    assert "Oof" in levi.on_caller_turn(dial(levi), "It was awful").text
+
+
+def test_music_feedback_keeps_a_follow_up_open(levi):
+    levi.memory.upsert_profile("caller", "Ren", "exam")
+    s = dial(levi)
+    assert "my feelings" in levi.on_caller_turn(s, "Your music is terrible").text
+    assert s.scene == "FOLLOW_UP" and levi.memory.get_profile("caller")[1] == "exam"
+
+
+def test_a_job_at_a_hospital_is_good_news(levi):
+    assert hear(levi, "I got the job at the hospital").text not in KIT.gentle
+    assert hear(levi, "I'm at the hospital with my dad").text in KIT.gentle
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I almost passed my driving test",
+        "I nearly got the job",
+        "I wish I got the job",
+        "I wish I passed my driving test",
+        "I hope I passed my driving test",
+        "I thought I got the job",
+        "Maybe I passed my driving test",
+        "I almost failed my driving test",
+    ],
+)
+def test_almost_and_wishes_are_not_news(levi, text):
+    reply = hear(levi, text)
+    assert reply.improvise and reply.text in KIT.fallbacks
+
+
+@pytest.mark.parametrize("text", ["I got the job", "I passed my driving test", "I won"])
+def test_real_wins_are_still_celebrated(levi, text):
+    reply = hear(levi, text)
+    assert not reply.improvise and re.search(r"Let's go|That's huge", reply.text)
+
+
+@pytest.mark.parametrize(
+    ("text", "want"),
+    [
+        ("I love your music", "fridge|big head"),
+        ("I like ur music", "fridge|big head"),
+        ("Your music is great", "fridge|big head"),
+        ("Your music sounds terrible", "my feelings"),
+        ("I hate your music", "my feelings"),
+        ("Why is your music so bad?", "my feelings"),
+        ("Your music is awful", "my feelings"),
+        ("Your music is not good", "my feelings"),
+        ("Your album sucks", "my feelings"),
+        ("I love your album", "fridge|big head"),
+        ("Your EP is great", "fridge|big head"),
+    ],
+)
+def test_music_feedback_gets_its_own_reply(levi, text, want):
+    assert re.search(want, hear(levi, text).text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Do you regret your career shift decision",
+        "Do u regret ur career shift decision",
+        "How do you feel about your career change?",
+        "Your career is a joke",
+    ],
+)
+def test_an_opinion_on_his_career_is_not_the_ep_story(levi, text):
+    assert "bridge" not in hear(levi, text).text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Tell me about your music",
+        "What about your music?",
+        "How's your album going?",
+        "How is your new album going?",
+        "When does your EP come out?",
+        "Where can I hear your music?",
+        "Your music?",
+        "How's track three?",
+        "What are u working on?",
+        "Did you finish your EP?",
+        "Any news on your EP?",
+        "Who writes your music?",
+        "Do you like your music?",
+        "Why did you start your career?",
+        "Describe your music",
+        "Which song on your album is your favorite?",
+        "I want to hear your album",
+    ],
+)
+def test_questions_about_his_work_still_get_the_ep_story(levi, text):
+    assert "bridge" in hear(levi, text).text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "are u an ai",
+        "r u an AI?",
+        "R u real",
+        "are u human",
+        "are u really an ai",
+        "Are you actually a robot?",
+        "who are u",
+        "ur an ai",
+        "You're an AI, right?",
+        "are you even human",
+        "are you a person",
+        "is this an ai",
+        "am I talking to a robot",
+    ],
+)
+def test_shorthand_still_gets_the_written_ai_answer(levi, text):
+    reply = hear(levi, text)
+    assert "virtual" in reply.text and not reply.improvise
+
+
+def test_shorthand_reaches_the_other_rules(levi):
+    assert "Sara's my sister" in hear(levi, "who's ur sister").text
+    assert "emergency services" in hear(levi, "can u help, i want to die").text
+    assert "emergency services" in hear(levi, "I failed my driving test and I want to die").text
+
+
+@pytest.mark.parametrize("text", ["the u.s. is big", "a u-turn", "u2 is loud", "r&b", "hurt"])
+def test_other_words_with_a_u_are_left_alone(text):
+    assert typed(text) == text
 
 
 @pytest.mark.parametrize(

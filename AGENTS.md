@@ -39,7 +39,7 @@ Code wins over docs. `docs/api/index.md` → "Built today vs target" is the stat
 
 ```sh
 uv sync --locked
-make check          # ruff, format check, pytest (387 tests)
+make check          # ruff, format check, pytest (459 tests)
 make sim            # text simulator
 cd frontend && npm run dev:chat   # chat in the browser, after npm ci
 make dev            # gateway on 127.0.0.1:8080, one worker only
@@ -96,7 +96,7 @@ Operational pages open with: title, a one-line **Built** or **Target** label, an
 - `docs/architecture/*`: a "Target design" banner.
 - `docs/adr/*`: an "As built" section. Status changes need a team decision.
 
-Counts: 31 runnable scenarios (`tests/transcripts.yaml`), 29 draft transcripts (`docs/proposed_architecture/tests/transcripts/`), 387 pytest cases.
+Counts: 31 runnable scenarios (`tests/transcripts.yaml`), 29 draft transcripts (`docs/proposed_architecture/tests/transcripts/`), 459 pytest cases.
 
 ## Open documentation items
 

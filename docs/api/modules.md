@@ -29,6 +29,10 @@ Everyday talk comes from `small_talk` in `personas/levi_general.yaml` and `examp
 - Close wording also matches: "Your music sounds terible" finds the reply to "Your music sounds terrible."
 - "I", "you" and "not" must agree, so "I'm single" is not treated as "Are you single?"
 - The lookup runs after the safety, memory, name, event, show and story rules.
+- Serious news such as “my mom died” gets a gentle line, even next to good news or an event, unless the whole message matches a written phrase. On a follow-up, “it was awful” still answers the question.
+- “Almost”, “I wish”, “maybe” and similar words stop a match, so “I almost passed” isn't celebrated.
+- Questions about his music or career get the EP story. Opinions such as “I hate your music” go to the lookup, and a pending follow-up stays open.
+- “u”, “ur” and “r u” are read as “you”, “your” and “are you” before any rule runs, including the safety rules.
 - Each written reply is said once per call. After that, or when nothing matches, Levi uses a line from `fallbacks`. Heavy news without its own reply gets one from `gentle`.
 
 Try “What are you working on?”, “Yeah!” and “Tell me more.” A bare yes advances a story only after an invitation. A new topic replaces that invitation. Only the separate save question can authorize storage.

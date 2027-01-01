@@ -23,6 +23,11 @@ SMALL = {
     "would", "can", "could", "we", "us", "our", "i", "me", "my", "mine", "you", "your", "yours",
     "not", "no", "never", "without",
 }  # fmt: skip
+# "I almost passed" and "I wish I passed" are not "I passed".
+UNSURE = {
+    "almost", "nearly", "wish", "wishing", "wished", "hope", "hoping", "hoped", "thought",
+    "maybe", "perhaps", "might", "probably",
+}  # fmt: skip
 ASKING = {"what", "how", "why", "who", "when", "where", "which"}
 CLOSE = 0.85
 MATCH = 0.75
@@ -45,6 +50,7 @@ class Phrase:
         self.me = bool(words & {"i", "me", "my", "mine"})
         self.you = bool(words & {"you", "your", "yours"})
         self.refuses = bool(words & {"not", "no", "never", "without"})
+        self.unsure = bool(words & UNSURE)
         self.meaning = {w: 0.5 if w in ASKING else 1 for w in words - SMALL}
 
 
@@ -63,6 +69,8 @@ def score(heard, known):
         return 1.0
     # "I'm gay" is not "Are you gay?", and "I didn't get it" is not "I got it".
     if (heard.me, heard.you, heard.refuses) != (known.me, known.you, known.refuses):
+        return 0.0
+    if heard.unsure and not known.unsure:
         return 0.0
     total = sum(known.meaning.values())
     if total < 1:
@@ -83,7 +91,7 @@ class Lookup:
         """Entries are pairs of (phrases, replies)."""
         self.known = [(Phrase(text), replies) for phrases, replies in entries for text in phrases]
 
-    def find(self, text):
+    def find(self, text, exact=False):
         """Return the replies for the closest phrase, or nothing."""
         heard = Phrase(text)
         best, replies = max(
@@ -91,4 +99,4 @@ class Lookup:
             key=lambda pair: pair[0],
             default=(0, ()),
         )
-        return replies if best >= MATCH else ()
+        return replies if best >= (1 if exact else MATCH) else ()
