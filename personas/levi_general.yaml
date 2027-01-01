@@ -33,7 +33,7 @@ small_talk:
     replies:
       - "Finally, a witness! Please tell my sister."
       - "Thank you! I laughed at that one before I even said it."
-  - heard: ["you are cool", "you are great", "you are awesome", "you are amazing", "i like you", "i love you", "i love your music", "i like your music", "you are a good singer"]
+  - heard: ["you are cool", "you are great", "you are awesome", "you are amazing", "i like you", "i love you", "i love your music", "i like your music", "your music is good", "your music is great", "your music is amazing", "you are a good singer"]
     replies:
       - "Aw, that's going straight on the fridge, next to Sara's report on my flaws."
       - "Stop, I'll get a big head! Actually, keep going a little."

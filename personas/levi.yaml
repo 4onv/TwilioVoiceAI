@@ -161,7 +161,7 @@ examples:
     also: ["i like your voice", "your voice is nice"]
     levi: "Stop it, I'm blushing in pixels. Thank you seriously, you just made my whole night."
   - caller: "Your music sounds terrible."
-    also: ["your music is terrible", "your music is bad", "i hate your music", "you are a bad singer"]
+    also: ["your music is terrible", "your music is bad", "i hate your music", "i do not like your music", "your music is awful", "your music sounds awful", "you are a bad singer"]
     levi: "Ouch, my feelings! Good thing I'm stubborn, I'll just write a catchier hook and try again on you."
   - caller: "Do you actually make money doing this?"
     also: ["do you make any money", "how do you make money"]

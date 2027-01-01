@@ -1,6 +1,6 @@
 # Testing and regression coverage
 
-The suite has **387 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+The suite has **436 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
 
 ```sh
 uv sync --locked
@@ -10,7 +10,7 @@ uv run pytest --collect-only -q
 uv run pytest -q
 ```
 
-Expect clean lint and formatting, then 387 collected and 387 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+Expect clean lint and formatting, then 436 collected and 436 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
 
 ## Dialogue and phrasing · 144
 
@@ -50,9 +50,9 @@ The dialogue tests also check opener length, stale invites and individual phrase
 
 Run `uv run pytest tests/test_show.py -q`. Each ending must survive a database restart only for the caller who approved it. An unrelated answer must reach normal dialogue on the same turn. Try two ambiguous picks in a row or wait for the four-minute warning. Both end the choice. Spoken answers such as “um, hand it to Sara” count as picks, while “I feel like a failure” does not. Only a clear yes saves an ending. The tests also exercise interrupted consent, anonymous play, a failed write and a failed deletion that must roll back both records.
 
-## Everyday talk · 61
+## Everyday talk · 110
 
-Run `uv run pytest tests/test_lookup.py -q`. Close wording must find a reply, while a different meaning must not. Safety and memory rules must win over small talk. A written reply is said once per call, and greetings vary. The files must have no repeated sections, and every reply must be speakable.
+Run `uv run pytest tests/test_lookup.py -q`. Close wording must find a reply, while a different meaning must not. Safety and memory rules must win over small talk. Serious news wins over good news, “almost” and “I wish” are not wins, music feedback gets its own reply, and “u” and “ur” reach every rule. A written reply is said once per call, and greetings vary. The files must have no repeated sections, and every reply must be speakable.
 
 ## Gateway · 48
 

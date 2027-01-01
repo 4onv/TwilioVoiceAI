@@ -161,6 +161,19 @@ HEAVY = re.compile(
     r"|need help|lost my (?!voice|keys|phone)\w+|yelled at me|(?:hates?|nobody loves) me)\b"
 )
 
+# Questions about his work get the career story. Opinions and "your career change" do not.
+WORK = re.compile(
+    r"\b(?:you working on|track three)\b|^your (?:career|album|ep|music)$"
+    r"|\b(?:about|hear|listen to|play|where|when|how|what|what's|how's|(?<!why )is|are)\b(?: [\w']+){0,3}"
+    r" your (?:\w+ )?(?:career|album|ep|music)\b(?! (?:shift|change|switch|move|decision))"
+)
+
+
+def typed(t):
+    """Write out "u" and "ur" so every rule reads them as "you" and "your"."""
+    t = re.sub(r"\br(?= (?:u|you)\b)", "are", t)
+    return re.sub(r"(?<![\w.&-])(u|ur)(?![\w&-]|\.\w)", lambda m: f"yo{m[1]}", t)
+
 
 def outcome(t):
     """Return "bad", "good" or "" for a follow-up answer. Leave anything ambiguous open."""
@@ -416,7 +429,7 @@ class Director:
             lines = stories.home
         elif re.search(r"\b(codenest|used to do|why did you (?:quit|leave) coding)\b", words):
             lines = stories.career[1:]
-        elif re.search(r"\b(you working on|your (?:career|album|ep|music)|track three)\b", words):
+        elif WORK.search(words):
             lines = stories.career
         elif re.search(r"\b(you doing|typical day|daily routine)\b", words):
             lines = stories.daily
@@ -430,7 +443,7 @@ class Director:
 
     def on_caller_turn(self, s, text):
         text = text.strip()[:600].replace("’", "'")
-        t = text.lower()
+        t = typed(text.lower())
         s.last, s.strikes = time.monotonic(), 0
         confirmed, remaining, invited = s.pending, s.story, s.invited
         s.drop_question()
@@ -472,7 +485,7 @@ class Director:
             s.story, s.invited = self.kit.stories.career, True
             return Reply("I'm sticking with Levi. Want to hear what I'm working on?")
         if re.search(
-            r"\b(are you (?:an? )?(?:real|human|ai|robot|bot)|who are you|what are you exactly)\b",
+            r"\b(are you (?:really |actually |just )?(?:an? )?(?:real|human|ai|robot|bot)|who are you|what are you exactly)\b",
             t,
         ):
             return Reply("I'm Levi, a virtual pop artist. Code and late nights, basically.")
@@ -593,10 +606,11 @@ class Director:
             )
         if name and s.name:
             return Reply(f"Hey, {s.name}. What's the big thing coming up for you?")
+        # Serious news wins over a partial match: "I passed my test and my mom died".
+        if HEAVY.search(t) and not self.lookup.find(t, exact=True):
+            return self.gently(s)
         if chatter:
             return self.everyday(s, chatter)
-        if HEAVY.search(t):
-            return self.gently(s)
         if re.search(r"\b(sing|replay|play me|song|lyrics)\b", t):
             return Reply(
                 "I'm keeping it spoken tonight. Here's a line I'm trying out. The lights go low, but the line stays open."
