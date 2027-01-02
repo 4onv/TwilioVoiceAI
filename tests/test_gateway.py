@@ -1010,3 +1010,154 @@ def test_hangup_during_a_slow_reply_publishes_nothing_after_ended(client):
         admit(client, "CA-next", "+12025550191")
         post(client, "CA-next", "+12025550191", path="/voice/after")
         assert expect_states(observer, "ended")[0]["id"] != ended["id"]
+
+
+def test_double_interrupt_in_a_row(client):
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
+        setup = admit(client, "CA-double-interrupt")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            thinking, _ = expect_states(observer, "thinking", "sent")
+            call_id = thinking["id"]
+
+            info(ws, "agentSpeaking", True)
+            expect_states(observer, "speaking", call_id=call_id)
+            ws.send_json({"type": "interrupt", "utteranceUntilInterrupt": "Hey"})
+            ws.send_json({"type": "interrupt", "utteranceUntilInterrupt": ""})
+            expect_states(observer, "listening", "listening", call_id=call_id)
+
+            # Interrupt two consecutive slow replies back-to-back; neither may leak later.
+            ws.send_json({"type": "prompt", "voicePrompt": "I'm nervous", "last": True})
+            expect_states(observer, "thinking", call_id=call_id)
+            ws.send_json({"type": "interrupt", "utteranceUntilInterrupt": ""})
+            expect_states(observer, "listening", call_id=call_id)
+
+            ws.send_json({"type": "prompt", "voicePrompt": "I'm still anxious", "last": True})
+            expect_states(observer, "thinking", call_id=call_id)
+            ws.send_json({"type": "interrupt", "utteranceUntilInterrupt": ""})
+            expect_states(observer, "listening", call_id=call_id)
+
+            time.sleep(0.5)
+            reply = line(ws, "Who's Blue?")
+            assert "husky" in reply
+            assert "STALE" not in reply
+            expect_states(observer, "thinking", "sent", call_id=call_id)
+
+        expect_states(observer, "disconnected", call_id=call_id)
+        assert post(client, "CA-double-interrupt", path="/voice/after").is_success
+        ended = expect_states(observer, "ended", call_id=call_id)[0]
+        assert ended["reason"] == "hangup"
+
+
+def test_silence_checkin_and_signoff_on_relay(client, skip_time):
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
+        setup = admit(client, "CA-silence-full")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            thinking, _ = expect_states(observer, "thinking", "sent")
+            call_id = thinking["id"]
+            played(ws)
+            expect_states(observer, "speaking", "listening", call_id=call_id)
+
+            skip_time(16)
+            assert "still with me" in line(ws)
+            expect_states(observer, "thinking", "sent", call_id=call_id)
+            played(ws)
+            expect_states(observer, "speaking", "listening", call_id=call_id)
+
+            skip_time(16)
+            assert "signing off" in line(ws)
+            expect_states(observer, "thinking", "sent", call_id=call_id)
+            played(ws)
+            assert ws.receive_json()["type"] == "end"
+            ended = expect_states(observer, "speaking", "listening", "ended", call_id=call_id)[-1]
+            assert ended["scene"] == "END"
+            assert ended["reason"] == "signoff"
+
+
+def test_keypad_zero_while_speaking_signs_off(client):
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
+        setup = admit(client, "CA-keypad-speaking")
+        with connect(client) as ws:
+            ws.send_json(setup)
+            line(ws)
+            thinking, _ = expect_states(observer, "thinking", "sent")
+            call_id = thinking["id"]
+
+            info(ws, "agentSpeaking", True)
+            expect_states(observer, "speaking", call_id=call_id)
+
+            ws.send_json({"type": "dtmf", "digit": "0"})
+            assert "signing off" in line(ws)
+            played(ws)
+            assert ws.receive_json()["type"] == "end"
+            ended = expect_states(
+                observer,
+                "thinking",
+                "sent",
+                "speaking",
+                "listening",
+                "ended",
+                call_id=call_id,
+            )[-1]
+            assert ended["scene"] == "END"
+            assert ended["reason"] == "signoff"
+
+
+def test_hangup_mid_reply_then_immediate_redial(client):
+    with watch(client) as observer:
+        assert recv_state(observer) == {"type": "snapshot", "seq": 0, "calls": []}
+
+        setup1 = admit(client, "CA-hangup-redial-1")
+        with connect(client) as ws1:
+            ws1.send_json(setup1)
+            line(ws1)
+            thinking, _ = expect_states(observer, "thinking", "sent")
+            call1_id = thinking["id"]
+            assert "Sam" in line(ws1, "Call me Sam")
+            expect_states(observer, "thinking", "sent", call_id=call1_id)
+
+            ws1.send_json({"type": "prompt", "voicePrompt": "I'm nervous", "last": True})
+            expect_states(observer, "thinking", call_id=call1_id)
+            assert post(client, "CA-hangup-redial-1", path="/voice/after").is_success
+            ended1 = expect_states(observer, "ended", call_id=call1_id)[0]
+            assert ended1["reason"] == "hangup"
+
+            # Redial immediately while the old socket is still open and its slow model is in flight.
+            setup2 = admit(client, "CA-hangup-redial-2")
+            with connect(client) as ws2:
+                ws2.send_json(setup2)
+                greeting = line(ws2)
+                assert "virtual" in greeting
+                assert "Sam" not in greeting
+                assert "STALE" not in greeting
+                thinking2, _ = expect_states(observer, "thinking", "sent")
+                call2_id = thinking2["id"]
+                assert call2_id != call1_id
+
+                # Wait past the 0.4 s slow stub to verify call 1 never contaminates call 2.
+                time.sleep(0.5)
+                reply = line(ws2, "Who's Blue?")
+                assert "husky" in reply
+                assert "STALE" not in reply
+                expect_states(observer, "thinking", "sent", call_id=call2_id)
+
+                ws2.send_json({"type": "dtmf", "digit": "0"})
+                assert "signing off" in line(ws2)
+                played(ws2)
+                assert ws2.receive_json()["type"] == "end"
+                ended2 = expect_states(
+                    observer,
+                    "thinking",
+                    "sent",
+                    "speaking",
+                    "listening",
+                    "ended",
+                    call_id=call2_id,
+                )[-1]
+                assert ended2["reason"] == "signoff"

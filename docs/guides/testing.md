@@ -1,6 +1,6 @@
 # Testing and regression coverage
 
-The suite has **387 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
+The suite has **391 pytest cases**. Run these from the repository root. They use synthetic inputs, temporary storage and a local socket. No phone number or model key is required.
 
 ```sh
 uv sync --locked
@@ -10,7 +10,7 @@ uv run pytest --collect-only -q
 uv run pytest -q
 ```
 
-Expect clean lint and formatting, then 387 collected and 387 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
+Expect clean lint and formatting, then 391 collected and 391 passed. `make check` runs lint, formatting and tests when Make is available. The collection command gives the current count after new cases land.
 
 ## Dialogue and phrasing · 144
 
@@ -54,7 +54,7 @@ Run `uv run pytest tests/test_show.py -q`. Each ending must survive a database r
 
 Run `uv run pytest tests/test_lookup.py -q`. Close wording must find a reply, while a different meaning must not. Safety and memory rules must win over small talk. A written reply is said once per call, and greetings vary. The files must have no repeated sections, and every reply must be speakable.
 
-## Gateway · 48
+## Gateway · 52
 
 The signed socket test `test_show_consent_on_relay` interrupts a save question, retries after playback, calls back and clears the ending.
 
@@ -87,6 +87,7 @@ uv run pytest tests/test_gateway.py -v
 | `playback_and_interrupt_state_transitions`, `disconnect_and_resumed_drop_state_transitions`, `signoff_reconnect_state_transition`, `signoff_state_transitions`, `active_call_hangup_state_transition`, `async_agent_speaking_from_listening_and_resumed`, `thinking_reentry_cancels_inflight_reply` | Verify the remaining `Call.state` transitions on `/state`: playback and barge-in, disconnects from `speaking`/`listening`/`resumed`, idle-prompt and sign-off reconnects, all three sign-off endings, active-call hangup, out-of-order `agentSpeaking` from `listening`/`resumed`, and `thinking` re-entry cancellation. |
 | `slow_reply_is_dropped_after_a_new_turn_or_interrupt` | Runs **twice**: a reply still being prepared is never sent after a new caller turn or an interruption. |
 | `hangup_during_a_slow_reply_publishes_nothing_after_ended` | `ended` is the last event for a call, even if a reply was in progress. |
+| `double_interrupt_in_a_row`, `silence_checkin_and_signoff_on_relay`, `keypad_zero_while_speaking_signs_off`, `hangup_mid_reply_then_immediate_redial` | Cover the phone failure checklist on `/ws` and `/state`: two interrupts in a row, the full two-stage silence sign-off, pressing keypad `0` while speaking, and hanging up mid-reply before immediately redialing. |
 
 ## Browser chat · 41
 
